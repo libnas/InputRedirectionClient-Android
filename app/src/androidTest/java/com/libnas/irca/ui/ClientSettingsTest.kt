@@ -22,6 +22,7 @@ import com.libnas.irca.MainActivity
 import com.libnas.irca.R
 import com.libnas.irca.model.ClientUiState
 import com.libnas.irca.model.ClientViewModel
+import com.libnas.irca.model.InputRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -67,6 +68,16 @@ class ClientSettingsTest {
 
     @get:Rule val rules: TestRule = RuleChain.outerRule(configuration).around(compose)
 
+    @Test fun mappingPickerHasNoHomeChoiceAndRetainsOtherPhysicalKeys() {
+        awaitState { it.ready }
+        compose.onNodeWithTag("nav_mapping").performClick()
+        compose.onNodeWithTag("map_0").performScrollTo().performClick()
+        compose.onNodeWithText("HOME").assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.mapping_none)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.mapping_share_key)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.mapping_capture_key)).assertExists()
+    }
+
     @Test fun unifiedMappingQuickSwapPreservesCustomProfileAndPersists() {
         awaitState { it.ready && it.keyMapMode == 1 }
         compose.onNodeWithTag("nav_mapping").performClick()
@@ -85,7 +96,7 @@ class ClientSettingsTest {
             assertTrue(activity.getInvertAB())
             assertEquals(1, activity.getKeyMapping(0))
             assertEquals(0, activity.getKeyMapping(1))
-            assertTrue((0 until 19).none { activity.getKeyMapping(it) == 2 })
+            assertTrue((0 until InputRules.PHYSICAL_INPUT_COUNT).none { activity.getKeyMapping(it) == 2 })
         }
 
         compose.activityRule.scenario.recreate()
@@ -93,7 +104,7 @@ class ClientSettingsTest {
         compose.activityRule.scenario.onActivity { activity ->
             assertEquals(1, activity.getKeyMapping(0))
             assertEquals(0, activity.getKeyMapping(1))
-            assertTrue((0 until 19).none { activity.getKeyMapping(it) == 2 })
+            assertTrue((0 until InputRules.PHYSICAL_INPUT_COUNT).none { activity.getKeyMapping(it) == 2 })
         }
     }
 

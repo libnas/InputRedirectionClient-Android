@@ -7,9 +7,12 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
 import androidx.core.view.WindowCompat
 import com.libnas.irca.model.ThemeMode
 
@@ -36,6 +39,26 @@ private val DarkColors = darkColorScheme(
     surfaceContainerHigh = Color(0xFF20313C)
 )
 
+private val SystemTypography = Typography()
+
+private fun Typography.withFontFamily(family: FontFamily): Typography = Typography(
+    displayLarge = displayLarge.copy(fontFamily = family),
+    displayMedium = displayMedium.copy(fontFamily = family),
+    displaySmall = displaySmall.copy(fontFamily = family),
+    headlineLarge = headlineLarge.copy(fontFamily = family),
+    headlineMedium = headlineMedium.copy(fontFamily = family),
+    headlineSmall = headlineSmall.copy(fontFamily = family),
+    titleLarge = titleLarge.copy(fontFamily = family),
+    titleMedium = titleMedium.copy(fontFamily = family),
+    titleSmall = titleSmall.copy(fontFamily = family),
+    bodyLarge = bodyLarge.copy(fontFamily = family),
+    bodyMedium = bodyMedium.copy(fontFamily = family),
+    bodySmall = bodySmall.copy(fontFamily = family),
+    labelLarge = labelLarge.copy(fontFamily = family),
+    labelMedium = labelMedium.copy(fontFamily = family),
+    labelSmall = labelSmall.copy(fontFamily = family)
+)
+
 @Composable
 fun IrcaTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
     val dark = when (mode) {
@@ -54,5 +77,12 @@ fun IrcaTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Uni
             }
         }
     }
-    MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, typography = Typography(), content = content)
+    val fonts = AppFonts.rememberSelection()
+    val typography = remember(fonts.sansFamily) {
+        fonts.sansFamily?.let(SystemTypography::withFontFamily) ?: SystemTypography
+    }
+    CompositionLocalProvider(LocalAppMonospaceFontFamily provides fonts.monospaceFamily) {
+        MaterialTheme(colorScheme = if (dark) DarkColors else LightColors,
+            typography = typography, content = content)
+    }
 }

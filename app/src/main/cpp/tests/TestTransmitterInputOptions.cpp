@@ -157,9 +157,9 @@ TEST(TransmitterInputOptions, OfflineSelectionUsesConflictAndProtectsSpecialKeys
     h.tr->ResolveKeyConflict(true,h.tr->GetCaptureSessionId());
     CHECK_EQUAL(N3DS_KEY_INDEX_X,h.tr->GetKeyMapping(INPUT_KEY_INDEX_A));
     CHECK_EQUAL(N3DS_KEY_INDEX_A,h.tr->GetKeyMapping(INPUT_KEY_INDEX_X));
-    h.tr->SelectKeyMapping(N3DS_KEY_INDEX_A,INPUT_KEY_INDEX_HOME);
+    h.tr->SelectKeyMapping(N3DS_KEY_INDEX_A,INPUT_KEY_INDEX_SHARE);
     h.tr->ResolveKeyConflict(true,h.tr->GetCaptureSessionId());
-    CHECK_EQUAL(N3DS_KEY_INDEX_HOME,h.tr->GetKeyMapping(INPUT_KEY_INDEX_HOME));
+    CHECK_EQUAL(N3DS_KEY_INDEX_POWER,h.tr->GetKeyMapping(INPUT_KEY_INDEX_SHARE));
 }
 
 TEST(TransmitterInputOptions, SimpleModeOptionSaveKeepsCustomMappingProfile)

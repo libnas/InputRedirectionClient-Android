@@ -201,13 +201,13 @@ TEST(TransmitterFunctional, ShutdownChord_Disabled)
 
 TEST(TransmitterFunctional, CombinedKeys_ThreeFrameSections)
 {
-    // A (FIRST), ZL (FOURTH), HOME (FIFTH) simultaneously
-    h.tr->SetHomeMap(true);
-    h.tr->SetKeyMapping(INPUT_KEY_INDEX_HOME, N3DS_KEY_INDEX_HOME);
+    // A (FIRST), ZL (FOURTH), POWER (FIFTH) simultaneously
+    h.tr->SetPowerMap(true);
+    h.tr->SetKeyMapping(INPUT_KEY_INDEX_SHARE, N3DS_KEY_INDEX_POWER);
 
     h.pressKey(GAMEPAD_BUTTON_A, 0);
     h.pressKey(GAMEPAD_BUTTON_LT, 0);   // LT → ZL (FOURTH)
-    h.pressKey(GAMEPAD_BUTTON_HOME, 0);  // HOME (FIFTH)
+    h.pressKey(GAMEPAD_BUTTON_SHARE, 0);  // POWER (FIFTH)
     h.tr->GenerateFrame();
 
     FrameData* fd = TransmitterTestAccess::GetFrameData(h.tr);
@@ -215,8 +215,8 @@ TEST(TransmitterFunctional, CombinedKeys_ThreeFrameSections)
     CHECK((fd->hidPad & (1 << N3DS_BUTTON_A)) == 0);
     // irButtonsState: ZL bit set
     CHECK((fd->irButtonsState & (1 << N3DS_BUTTON_ZL)) != 0);
-    // interfaceButtons: HOME bit set
-    CHECK((fd->interfaceButtons & (1 << N3DS_BUTTON_HOME)) != 0);
+    // interfaceButtons: POWER bit set
+    CHECK((fd->interfaceButtons & (1 << N3DS_BUTTON_POWER)) != 0);
 }
 
 // ==================== C-Stick 45-Degree Rotation ====================
@@ -253,7 +253,6 @@ TEST(TransmitterFunctional, SaveLoad_FullConfigRoundTrip)
     h.tr->SetInvertAB(true);
     h.tr->SetInvertXY(true);
     h.tr->SetSwapJoysticks(true);
-    h.tr->SetHomeMap(true);
     h.tr->SetPowerMap(true);
     h.tr->SetPowerOffMap(true);
     h.tr->SetStickRangePercent(900);
@@ -278,7 +277,6 @@ TEST(TransmitterFunctional, SaveLoad_FullConfigRoundTrip)
     CHECK(h.tr->GetInvertAB());
     CHECK(h.tr->GetInvertXY());
     CHECK(h.tr->GetSwapJoysticks());
-    CHECK(h.tr->GetHomeMap());
     CHECK(h.tr->GetPowerMap());
     CHECK(h.tr->GetPowerOffMap());
     CHECK_EQUAL(1339, h.tr->GetStickRange());
@@ -309,11 +307,11 @@ TEST(TransmitterFunctional, KeyDownThenUp_TracksState)
 
 TEST(TransmitterFunctional, FrameBuffer_AllFieldsEncoded)
 {
-    h.tr->SetHomeMap(true);
-    h.tr->SetKeyMapping(INPUT_KEY_INDEX_HOME, N3DS_KEY_INDEX_HOME);
+    h.tr->SetPowerMap(true);
+    h.tr->SetKeyMapping(INPUT_KEY_INDEX_SHARE, N3DS_KEY_INDEX_POWER);
 
     h.pressKey(GAMEPAD_BUTTON_A, 0);
-    h.pressKey(GAMEPAD_BUTTON_HOME, 0);
+    h.pressKey(GAMEPAD_BUTTON_SHARE, 0);
 
     GameActivityMotionEvent ev = {};
     ev.source = AINPUT_SOURCE_JOYSTICK;
@@ -352,19 +350,7 @@ TEST(TransmitterFunctional, InitialNeutralFrame)
     CHECK_EQUAL(0, fd->interfaceButtons);
 }
 
-// ==================== Edge: HOME/POWER Guard ====================
-
-TEST(TransmitterFunctional, HomeKey_NotOutputWhenMapDisabled)
-{
-    h.tr->SetKeyMapping(INPUT_KEY_INDEX_HOME, N3DS_KEY_INDEX_HOME);
-    h.tr->SetHomeMap(false);
-
-    h.pressKey(GAMEPAD_BUTTON_HOME, 0);
-    h.tr->GenerateFrame();
-
-    FrameData* fd = TransmitterTestAccess::GetFrameData(h.tr);
-    CHECK_EQUAL(0, fd->interfaceButtons & (1 << N3DS_BUTTON_HOME));
-}
+// ==================== Edge: POWER Guard ====================
 
 TEST(TransmitterFunctional, PowerKey_NotOutputWhenMapDisabled)
 {
@@ -934,25 +920,7 @@ TEST(TransmitterAliasCapture, ConflictDialog_UsesArrowNamesForXboxDpad)
     STRCMP_EQUAL("+↓", gLastCaptureConflictN3dsName);
 }
 
-// ---- Special button capture: HOME → physical HOME key ----
-
-TEST(TransmitterAliasCapture, CaptureHome_ShowsCorrectPhysKeyName)
-{
-    h.tr->EnterKeyCapture(N3DS_KEY_INDEX_HOME);
-    GameActivityKeyEvent ev = {};
-    ev.keyCode = GAMEPAD_BUTTON_HOME;
-    ev.scanCode = 0;
-    ev.action = AKEY_EVENT_ACTION_DOWN;
-    ev.source = AINPUT_SOURCE_GAMEPAD;
-    h.tr->HandleKeyEvent(&ev);
-
-    // No conflict: HOME→HOME is default
-    CHECK_FALSE(gLastCaptureConflict);
-    // The phys key name should be "HOME" (gInputKeyTab[INPUT_KEY_INDEX_HOME])
-    STRCMP_EQUAL("HOME", gInputKeyTab[INPUT_KEY_INDEX_HOME].name);
-    // getKeyMapping(INPUT_KEY_INDEX_HOME) should return N3DS_KEY_INDEX_HOME
-    CHECK_EQUAL(N3DS_KEY_INDEX_HOME, h.tr->GetKeyMapping(INPUT_KEY_INDEX_HOME));
-}
+// ---- Protected POWER capture still reports its physical alias ----
 
 TEST(TransmitterAliasCapture, CapturePower_ShowsCorrectPhysKeyName)
 {

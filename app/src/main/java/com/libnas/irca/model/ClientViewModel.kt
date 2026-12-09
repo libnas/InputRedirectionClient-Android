@@ -124,7 +124,7 @@ class ClientViewModel @JvmOverloads constructor(
     }
 
     fun chooseMapping(target: Int, physical: Int) {
-        if (!ordinaryTarget(target) || physical !in -1..18) return
+        if (!ordinaryTarget(target) || !InputRules.isSelectablePhysicalInput(physical)) return
         _uiState.update { it.copy(captureTarget = target, conflict = null) }
         submit { api ->
             api.exitKeyCapture()
@@ -151,7 +151,7 @@ class ClientViewModel @JvmOverloads constructor(
             _uiState.update {
                 if (conflict) it.copy(conflict = CaptureConflict(
                     target, physical, otherTarget.orEmpty(), api.getCaptureSessionId(),
-                    otherTarget in setOf("HOME", "POWER", "POWEROFF", "SHUTDOWN")
+                    otherTarget in setOf("POWER", "POWEROFF", "SHUTDOWN")
                 )) else it.copy(captureTarget = null, conflict = null)
             }
         }
@@ -231,7 +231,7 @@ class ClientViewModel @JvmOverloads constructor(
     }
 
     private fun readSnapshot(api: NativeGateway) {
-        val mappings = InputRules.targetMappings(List(19) { api.getKeyMapping(it) })
+        val mappings = InputRules.targetMappings(List(InputRules.PHYSICAL_INPUT_COUNT) { api.getKeyMapping(it) })
         _uiState.update {
             it.copy(
                 ready = true, ip = api.getCfgIP(),
@@ -240,7 +240,7 @@ class ClientViewModel @JvmOverloads constructor(
                 swapJoysticks = api.getSwapJoysticks(),
                 keyMapMode = api.getKeyMapMode(),
                 mappings = mappings,
-                physicalNames = List(19) { key -> api.getInputKeyName(key) },
+                physicalNames = List(InputRules.PHYSICAL_INPUT_COUNT) { key -> api.getInputKeyName(key) },
                 rightStickMode = api.getRightStickMode(), disableCStick = api.getDisableCStick(),
                 invertY = api.getInvertY(), invertCppY = api.getInvertCppY(),
                 stickRangePercent = api.getStickRangePercent(), cppRangePercent = api.getCppRangePercent()
@@ -248,7 +248,7 @@ class ClientViewModel @JvmOverloads constructor(
         }
     }
 
-    private fun ordinaryTarget(target: Int) = target in 0..9 || target in 12..15
+    private fun ordinaryTarget(target: Int) = target in InputRules.mappableTargetIndices
 }
 
 private inline fun <reified T : Enum<T>> enumValueOrDefault(value: String?, default: T): T =

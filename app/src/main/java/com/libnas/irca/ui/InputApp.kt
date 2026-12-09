@@ -37,7 +37,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -230,13 +229,13 @@ private fun IpCard(state: ClientUiState, onSave: (String) -> Unit) {
         OutlinedTextField(
             value = draft, onValueChange = { draft = it },
             enabled = state.ready && !state.pending, singleLine = true,
-            placeholder = { Text(stringResource(R.string.ui_ip_hint), fontFamily = FontFamily.Monospace) },
+            placeholder = { Text(stringResource(R.string.ui_ip_hint), fontFamily = LocalAppMonospaceFontFamily.current) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); onSave(draft.trim()) }),
             isError = state.ipError,
             modifier = Modifier.fillMaxWidth().testTag("ip_address"),
             shape = RoundedCornerShape(12.dp),
-            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = LocalAppMonospaceFontFamily.current),
             label = { Text("IPv4") }
         )
         if (state.ipError) Text(stringResource(R.string.ui_ip_error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -294,7 +293,7 @@ private fun MonitorCard(monitorFlow: kotlinx.coroutines.flow.StateFlow<MonitorSt
 private fun MonitorRow(label: String, value: String, accent: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value.ifBlank { "—" }, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+        Text(value.ifBlank { "—" }, fontFamily = LocalAppMonospaceFontFamily.current, style = MaterialTheme.typography.bodySmall, color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -320,7 +319,7 @@ private fun StickGauge(label: String, x: Float, y: Float, modifier: Modifier = M
             drawCircle(primary, 5.dp.toPx(), dot)
         }
         Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-        Text(String.format(Locale.ROOT, "X %+.2f  Y %+.2f", x, y), fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(String.format(Locale.ROOT, "X %+.2f  Y %+.2f", x, y), fontFamily = LocalAppMonospaceFontFamily.current, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -347,7 +346,7 @@ private fun MappingPage(state: ClientUiState, vm: ClientViewModel) {
         }
         Text(stringResource(R.string.ui_custom_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.ui_mapping_source), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
-        listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15).chunked(2).forEach { pair ->
+        InputRules.mappableTargetIndices.chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pair.forEach { target ->
                     MappingTile(target, physicalLabel(state, state.mappings.getOrElse(target) { -1 }), state.captureTarget == target, state.ready, Modifier.weight(1f).fillMaxHeight()) { choosing = target }
@@ -394,7 +393,7 @@ private fun MappingDialog(target: Int, state: ClientUiState, onDismiss: () -> Un
             Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
                 TextButton(onClick = onCapture, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.mapping_capture)) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                (-1..18).forEach { physical ->
+                InputRules.selectablePhysicalInputs.forEach { physical ->
                     Row(
                         Modifier.fillMaxWidth().selectable(state.mappings.getOrElse(target) { -1 } == physical, onClick = { onChoose(physical) }, role = Role.RadioButton).heightIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -420,12 +419,12 @@ private fun physicalLabel(state: ClientUiState, index: Int): String = when (inde
     13 -> stringResource(R.string.ui_mapping_down)
     14 -> stringResource(R.string.ui_mapping_left)
     15 -> stringResource(R.string.ui_mapping_right)
-    17 -> stringResource(R.string.mapping_share_key)
-    18 -> stringResource(R.string.mapping_capture_key)
-    else -> state.physicalNames.getOrNull(index) ?: listOf("A", "B", "X", "Y", "L3", "R3", "L", "R", "ZL", "ZR", "SELECT", "START", "↑", "↓", "←", "→", "HOME", "SHARE", "CAPTURE").getOrElse(index) { "—" }
+    16 -> stringResource(R.string.mapping_share_key)
+    17 -> stringResource(R.string.mapping_capture_key)
+    else -> state.physicalNames.getOrNull(index) ?: listOf("A", "B", "X", "Y", "SELECT", "START", "L", "R", "ZL", "ZR", "L3", "R3", "↑", "↓", "←", "→", "SHARE", "CAPTURE").getOrElse(index) { "—" }
 }
 
-private fun targetName(index: Int): String = listOf("A", "B", "X", "Y", "L", "R", "ZL", "ZR", "SELECT", "START", "HOME", "POWER", "↑", "↓", "←", "→", "SHUTDOWN").getOrElse(index) { "—" }
+private fun targetName(index: Int): String = listOf("A", "B", "X", "Y", "L", "R", "ZL", "ZR", "SELECT", "START", "POWER", "↑", "↓", "←", "→", "SHUTDOWN").getOrElse(index) { "—" }
 
 @Composable
 private fun StickPage(state: ClientUiState, vm: ClientViewModel) {
@@ -488,7 +487,7 @@ private fun RangeControl(title: String, value: Int, enabled: Boolean, tag: Strin
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            Text(String.format(Locale.ROOT, "%.1f%%", value / 10f), color = MaterialTheme.colorScheme.primary, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(String.format(Locale.ROOT, "%.1f%%", value / 10f), color = MaterialTheme.colorScheme.primary, fontFamily = LocalAppMonospaceFontFamily.current, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         Slider(value = value.toFloat(), onValueChange = { onValue(it.roundToInt()) }, valueRange = 500f..1000f, steps = 499, onValueChangeFinished = onFinish, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag(tag).semantics { contentDescription = title })
     }

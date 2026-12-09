@@ -34,9 +34,19 @@ Copyright (c) 2009-2017 Dave Gamble and cJSON contributors
 
 ## Fonts
 
-The interface requests Android's system sans-serif and monospace families, including system fallback for Chinese text. No font binaries are bundled with this project.
+The interface prefers the device's Android system sans-serif and monospace families when they can display the current interface's required characters. The APK also contains an offline fallback font, **IRCA Fallback**, derived from [Noto Sans SC](https://github.com/google/fonts/tree/a85815a42757630ce188fdad368c2dfc444d4773/ofl/notosanssc). It is a packaged resource, not a downloadable font; using it never requires a font-provider service or runtime download. OEM-provided system fonts remain subject to their respective system licenses.
 
-[Noto Sans CJK](https://github.com/notofonts/noto-cjk) is an open-source Chinese-capable font family distributed under the [SIL Open Font License 1.1](https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE), which permits commercial use subject to its terms. The font selected by a particular Android device depends on its system configuration; this project does not assign a specific license to every OEM's system fonts.
+Original font notice:
+
+```text
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+```
+
+The original font and the modified subset are distributed under the **SIL Open Font License 1.1**, independently of this project's MIT license. The complete copyright notice and license are preserved in [app/src/main/assets/licenses/OFL-NotoSansSC.txt](app/src/main/assets/licenses/OFL-NotoSansSC.txt) and in the packaged TTF's copyright/license name records.
+
+Modifications: the upstream variable TTF was subset to the application's current English and Simplified Chinese UI characters, printable ASCII, and hard-coded interface symbols; its weight axis was restricted to 400–800. The modified font's internal family and PostScript names were changed to **IRCA Fallback / IRCAFallback**. The derivative does not use the reserved primary font name. Android's 400, 500, 600, 700 and 800 family entries share the same local TTF resource.
+
+Source revision: `a85815a42757630ce188fdad368c2dfc444d4773` in `google/fonts`, path `ofl/notosanssc/NotoSansSC[wght].ttf`. Upstream SHA256: `a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da`.
 
 ## Build dependencies
 

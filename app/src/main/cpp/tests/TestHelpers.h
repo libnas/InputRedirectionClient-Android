@@ -11,6 +11,10 @@
 extern std::string gCfgPath;
 extern struct android_app *gApp;
 
+// Historical values appear only in compatibility fixtures, never in production key tables.
+constexpr unsigned historicalHomeWireBit = 0;
+constexpr int historicalHomeKeyCode = 110;
+
 class TransmitterTestAccess {
 public:
     static void ResetInstance() {
@@ -26,6 +30,11 @@ public:
     static INPUT_KEY_INDEX GetConflictInput(Transmitter* t) { return t->mConflictInputIdx; }
     static N3DS_KEY_INDEX GetConflictOldN3ds(Transmitter* t) { return t->mConflictOldN3dsIdx; }
     static int GetSock(Transmitter* t) { return t->mSock; }
+    static auto GetLastSendTime(Transmitter* t) { return t->mLastSendTime; }
+    static void SetRouteProvider(Transmitter* t, LocalRouteResolver::InterfaceProvider provider) {
+        t->mRouteResolver = LocalRouteResolver(provider);
+        t->mAppliedInterfacesVersion = UINT64_MAX;
+    }
     static bool IsOutputDisabled(Transmitter* t, N3DS_KEY_INDEX key) { return t->mDisabledOutputs[key]; }
     static void SetSendElapsedMs(Transmitter* t, int milliseconds) {
         t->mLastSendTime = Transmitter::clock::now() - std::chrono::milliseconds(milliseconds);

@@ -46,18 +46,21 @@ public final class ReleaseSmokeInstrumentation extends Instrumentation {
             backupConfiguration();
             check((getTargetContext().getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0,
                     "Release application is not debuggable");
-            check("1.0".equals(getTargetContext().getPackageManager()
-                    .getPackageInfo(getTargetContext().getPackageName(), 0).versionName), "Release version is 1.0");
+            check("1.0.1".equals(getTargetContext().getPackageManager()
+                    .getPackageInfo(getTargetContext().getPackageName(), 0).versionName), "Release version is 1.0.1");
+            testLocalOnlyStartupInitializers();
             activity = (MainActivity) startActivitySync(new Intent(Intent.ACTION_MAIN)
                     .setClassName(getTargetContext(), MainActivity.class.getName())
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
             waitForNative();
             testLocalizedIdentity();
+            testEmulatorUdpRouting();
             check(true, "Optimized Activity and native callback initialized");
             testAccessibleNavigationAndThemes();
             testAboutDialog();
             testQuickSwapState();
             testEditedPhysicalPercentages();
+            testCompactMappingTableAfterHomeRemoval();
             testControllerInput();
             testSettingsAndUdp();
             testRecreation();
@@ -83,6 +86,27 @@ public final class ReleaseSmokeInstrumentation extends Instrumentation {
         finish(failure == null ? Activity.RESULT_OK : Activity.RESULT_CANCELED, result);
     }
 
+    private void testLocalOnlyStartupInitializers() throws Exception {
+        Context context = getTargetContext();
+        android.content.pm.ProviderInfo provider = context.getPackageManager().getProviderInfo(
+                new android.content.ComponentName(context, "androidx.startup.InitializationProvider"),
+                android.content.pm.PackageManager.GET_META_DATA);
+        Bundle metadata = provider.metaData;
+        check(metadata != null && !metadata.containsKey("androidx.emoji2.text.EmojiCompatInitializer"),
+                "Startup does not request downloadable emoji fonts");
+        check(metadata != null && "androidx.startup".equals(metadata.getString(
+                "androidx.lifecycle.ProcessLifecycleInitializer")), "Process lifecycle initialization is retained");
+        check(metadata != null && "androidx.startup".equals(metadata.getString(
+                "androidx.profileinstaller.ProfileInstallerInitializer")), "Local profile installation is retained");
+        boolean automaticEmojiInitializerAbsent = false;
+        try {
+            Class.forName("androidx.emoji2.text.EmojiCompatInitializer", false, context.getClassLoader());
+        } catch (ClassNotFoundException expected) {
+            automaticEmojiInitializerAbsent = true;
+        }
+        check(automaticEmojiInitializerAbsent, "Unused automatic emoji font initializer is absent from the APK");
+    }
+
     private void testLocalizedIdentity() throws Exception {
         Context context = getTargetContext();
         android.content.pm.ActivityInfo launcher = context.getPackageManager().getActivityInfo(
@@ -101,6 +125,46 @@ public final class ReleaseSmokeInstrumentation extends Instrumentation {
             int statusId = resources.getIdentifier("ui_status", "string", context.getPackageName());
             check((chinese ? "状态" : "3DS Status").equals(resources.getString(statusId)),
                     "Status translation locale " + tag);
+        }
+    }
+
+    private void testEmulatorUdpRouting() throws Exception {
+        if (!"ranchu".equals(android.os.Build.HARDWARE)
+                && !"goldfish".equals(android.os.Build.HARDWARE)) return;
+        Context context = getTargetContext();
+        android.net.ConnectivityManager connectivity = context.getSystemService(android.net.ConnectivityManager.class);
+        boolean cellular = false, wifi = false, ethernet = false;
+        for (android.net.Network network : connectivity.getAllNetworks()) {
+            android.net.NetworkCapabilities capabilities = connectivity.getNetworkCapabilities(network);
+            if (capabilities == null) continue;
+            cellular |= capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR);
+            wifi |= capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI);
+            ethernet |= capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET);
+        }
+        if (!cellular || ethernet) return;
+        String originalIp = activity.getCfgIP();
+        try {
+            // Emulator-local host alias, never an external Internet/modem probe.
+            activity.saveIPAddress("10.0.2.2");
+            SystemClock.sleep(1_500);
+            int uid = context.getApplicationInfo().uid;
+            long before = android.net.TrafficStats.getUidTxBytes(uid);
+            if (before == android.net.TrafficStats.UNSUPPORTED) return;
+            runOnMainSync(() -> {
+                activity.dispatchKeyEvent(new KeyEvent(0, 0, KeyEvent.ACTION_DOWN,
+                        KeyEvent.KEYCODE_BUTTON_A, 0, 0, 7, 0, 0, InputDevice.SOURCE_GAMEPAD));
+                activity.dispatchKeyEvent(new KeyEvent(0, 0, KeyEvent.ACTION_UP,
+                        KeyEvent.KEYCODE_BUTTON_A, 0, 0, 7, 0, 0, InputDevice.SOURCE_GAMEPAD));
+            });
+            SystemClock.sleep(2_000);
+            long delta = android.net.TrafficStats.getUidTxBytes(uid) - before;
+            if (wifi) {
+                check(delta > 0, "Wi-Fi and cellular connected: local UDP remains active");
+            } else {
+                check(delta == 0, "Cellular-only controller input: zero transmitted bytes (actual " + delta + ")");
+            }
+        } finally {
+            activity.saveIPAddress(originalIp);
         }
     }
 
@@ -175,6 +239,20 @@ public final class ReleaseSmokeInstrumentation extends Instrumentation {
             if (match != null) return match;
         }
         return null;
+    }
+
+    private void testCompactMappingTableAfterHomeRemoval() {
+        int session = activity.getCaptureSessionId();
+        check("SHARE".equals(activity.getInputKeyName(16))
+                && "SHARE".equals(activity.getInputKeyName(17))
+                && activity.getInputKeyName(18).isEmpty(), "Physical mapping indices are compact");
+        check(activity.getKeyMapping(12) == 11 && activity.getKeyMapping(15) == 14
+                && activity.getKeyMapping(16) == 10 && activity.getKeyMapping(17) == 10,
+                "D-pad and special keys retain their meanings after compaction");
+        activity.selectKeyMapping(0, 18);
+        activity.enterKeyCapture(16);
+        check(activity.getCaptureSessionId() == session && activity.getKeyMapping(18) == 16,
+                "Mapping APIs reject indices beyond the compact tables");
     }
 
     private void testControllerInput() throws Exception {
@@ -273,10 +351,17 @@ public final class ReleaseSmokeInstrumentation extends Instrumentation {
         try (DatagramSocket socket = new DatagramSocket(4950, InetAddress.getByName("127.0.0.1"))) {
             socket.setSoTimeout(2_000);
             check("Saved Successfully.".equals(activity.saveIPAddress("127.0.0.1")), "Loopback IP saved");
-            for (int i = 0; i < 8; i++) {
-                DatagramPacket packet = new DatagramPacket(new byte[64], 64);
-                socket.receive(packet);
-                check(packet.getLength() == 20, "UDP frame " + (i + 1) + " is 20 bytes");
+            runOnMainSync(() -> dispatchKey(KeyEvent.KEYCODE_BUTTON_MODE, KeyEvent.ACTION_DOWN));
+            try {
+                for (int i = 0; i < 8; i++) {
+                    DatagramPacket packet = new DatagramPacket(new byte[64], 64);
+                    socket.receive(packet);
+                    check(packet.getLength() == 20, "UDP frame " + (i + 1) + " is 20 bytes");
+                    check((packet.getData()[packet.getOffset() + 16] & 1) == 0,
+                            "UDP frame " + (i + 1) + " never outputs HOME");
+                }
+            } finally {
+                runOnMainSync(() -> dispatchKey(KeyEvent.KEYCODE_BUTTON_MODE, KeyEvent.ACTION_UP));
             }
         }
     }
@@ -305,7 +390,7 @@ public final class ReleaseSmokeInstrumentation extends Instrumentation {
     }
 
     private boolean outputAIsUnmapped() {
-        for (int key = 0; key < 19; key++) if (activity.getKeyMapping(key) == 0) return false;
+        for (int key = 0; key < 18; key++) if (activity.getKeyMapping(key) == 0) return false;
         return true;
     }
 
@@ -349,8 +434,53 @@ public final class ReleaseSmokeInstrumentation extends Instrumentation {
         int id = getTargetContext().getResources().getIdentifier(resourceName, "string", getTargetContext().getPackageName());
         if (id == 0) throw new AssertionError("Missing UI label " + resourceName);
         String label = getTargetContext().getString(id);
-        await(() -> clickNode(getUiAutomation().getRootInActiveWindow(), label), "Accessible control " + resourceName);
+        try {
+            await(() -> clickNode(getUiAutomation().getRootInActiveWindow(), label), "Accessible control " + resourceName);
+        } catch (AssertionError failure) {
+            dumpAccessibilityFailure(resourceName, label);
+            throw failure;
+        }
         waitForIdleSync();
+    }
+
+    private void dumpAccessibilityFailure(String resourceName, String label) {
+        report.append("ACCESSIBILITY FAILURE resource=").append(resourceName)
+                .append(" expected=").append(quoted(label)).append('\n');
+        runOnMainSync(() -> report.append("Activity windowFocus=").append(activity.hasWindowFocus())
+                .append(" rightStickMode=").append(activity.getRightStickMode())
+                .append(" width=").append(activity.getWindow().getDecorView().getWidth())
+                .append(" height=").append(activity.getWindow().getDecorView().getHeight()).append('\n'));
+        try {
+            report.append("ACTIVE ROOT\n");
+            dumpAccessibilityNode(getUiAutomation().getRootInActiveWindow(), 0);
+            for (android.view.accessibility.AccessibilityWindowInfo window : getUiAutomation().getWindows()) {
+                report.append("WINDOW ").append(window).append('\n');
+                dumpAccessibilityNode(window.getRoot(), 0);
+            }
+        } catch (Throwable error) {
+            report.append("Accessibility dump error: ").append(error).append('\n');
+        }
+    }
+
+    private void dumpAccessibilityNode(AccessibilityNodeInfo node, int depth) {
+        if (node == null) { report.append("  null\n"); return; }
+        if (depth > 30 || report.length() > 60_000) return;
+        for (int i = 0; i < depth; ++i) report.append("  ");
+        android.graphics.Rect bounds = new android.graphics.Rect();
+        node.getBoundsInScreen(bounds);
+        report.append("class=").append(node.getClassName()).append(" package=").append(node.getPackageName())
+                .append(" id=").append(node.getViewIdResourceName()).append(" window=").append(node.getWindowId())
+                .append(" text=").append(quoted(node.getText())).append(" description=").append(quoted(node.getContentDescription()))
+                .append(" enabled=").append(node.isEnabled()).append(" clickable=").append(node.isClickable())
+                .append(" visible=").append(node.isVisibleToUser()).append(" selected=").append(node.isSelected())
+                .append(" focused=").append(node.isFocused()).append(" bounds=").append(bounds)
+                .append(" actions=").append(node.getActionList()).append('\n');
+        for (int i = 0; i < node.getChildCount(); ++i) dumpAccessibilityNode(node.getChild(i), depth + 1);
+    }
+
+    private String quoted(CharSequence value) {
+        return value == null ? "null" : "\"" + value.toString().replace("\\", "\\\\")
+                .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t") + "\"";
     }
 
     private boolean clickNode(AccessibilityNodeInfo node, String label) {
@@ -359,6 +489,15 @@ public final class ReleaseSmokeInstrumentation extends Instrumentation {
                 || label.contentEquals(node.getContentDescription() == null ? "" : node.getContentDescription())) {
             AccessibilityNodeInfo candidate = node;
             for (int depth = 0; candidate != null && depth < 8; depth++, candidate = candidate.getParent()) {
+                boolean wasClickable = candidate.isClickable();
+                boolean wasSelected = candidate.isSelected();
+                if (!candidate.refresh()) break;
+                if (wasClickable != candidate.isClickable() || wasSelected != candidate.isSelected()) {
+                    report.append("REFRESHED ACCESSIBILITY label=").append(quoted(label))
+                            .append(" clickable=").append(wasClickable).append("->").append(candidate.isClickable())
+                            .append(" selected=").append(wasSelected).append("->").append(candidate.isSelected())
+                            .append('\n');
+                }
                 if (candidate.isEnabled() && candidate.isClickable()
                         && candidate.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
             }

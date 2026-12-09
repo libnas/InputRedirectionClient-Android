@@ -33,6 +33,31 @@ Java_com_libnas_irca_MainActivity_initNative(JNIEnv *env,
 }
 
 extern "C"
+JNIEXPORT void JNICALL
+Java_com_libnas_irca_MainActivity_setLocalInterfaces(JNIEnv *env, jobject, jobjectArray interfaces)
+{
+    auto* transmitter = Transmitter::GetInstance();
+    if (transmitter == nullptr) return;
+    std::vector<std::string> names;
+    if (interfaces != nullptr) {
+        const jsize count = env->GetArrayLength(interfaces);
+        for (jsize i = 0; i < count; ++i) {
+            auto name = static_cast<jstring>(env->GetObjectArrayElement(interfaces, i));
+            if (name == nullptr) continue;
+            const char* value = env->GetStringUTFChars(name, nullptr);
+            if (value == nullptr) {
+                env->DeleteLocalRef(name);
+                return;
+            }
+            names.emplace_back(value);
+            env->ReleaseStringUTFChars(name, value);
+            env->DeleteLocalRef(name);
+        }
+    }
+    transmitter->SetLocalInterfaces(names);
+}
+
+extern "C"
 JNIEXPORT jstring JNICALL
 Java_com_libnas_irca_MainActivity_saveIPAddress(JNIEnv *env,
                                                                              jobject thiz,

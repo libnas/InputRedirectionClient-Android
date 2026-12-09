@@ -21,7 +21,7 @@ data class ClientUiState(
     val invertXY: Boolean = false,
     val swapJoysticks: Boolean = false,
     val keyMapMode: Int = 0,
-    val mappings: List<Int> = List(17) { -1 },
+    val mappings: List<Int> = List(InputRules.OUTPUT_KEY_COUNT) { -1 },
     val physicalNames: List<String> = emptyList(),
     val rightStickMode: Int = 0,
     val disableCStick: Boolean = false,

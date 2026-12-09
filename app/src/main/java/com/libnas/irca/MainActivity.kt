@@ -19,16 +19,29 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import com.google.androidgamesdk.GameActivity
 import com.libnas.irca.model.ClientViewModel
 import com.libnas.irca.model.NativeGateway
+import com.libnas.irca.model.LocalInterfaceDiscovery
 import com.libnas.irca.model.ThemeMode
 import com.libnas.irca.ui.InputRedirectionApp
+import com.libnas.irca.ui.AppFonts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** GameActivity keeps the existing native input and UDP loop; Compose owns the UI. */
 class MainActivity : GameActivity(), NativeGateway {
     private lateinit var clientViewModel: ClientViewModel
     private var nativeReady = false
+    private var localNetworkJob: Job? = null
+    private var localInterfaces = emptyArray<String>()
+
+    private external fun setLocalInterfaces(names: Array<String>)
 
     external fun initNative(path: String)
     external override fun saveIPAddress(input: String): String
@@ -90,14 +103,34 @@ class MainActivity : GameActivity(), NativeGateway {
             setContent { InputRedirectionApp(clientViewModel, onAbout = ::showAbout) }
         })
         initNative(filesDir.absolutePath)
+        watchLocalInterfaces()
         if (nativeReady) clientViewModel.onNativeReady()
     }
 
     /** Called after the native singleton/configuration is ready, including on recreation. */
     @Keep
     fun updateUI() = runOnUiThread {
+        if (isDestroyed) return@runOnUiThread
         nativeReady = true
+        setLocalInterfaces(localInterfaces)
         if (::clientViewModel.isInitialized && !isDestroyed) clientViewModel.onNativeReady()
+    }
+
+    private fun watchLocalInterfaces() {
+        val discovery = LocalInterfaceDiscovery(applicationContext)
+        localNetworkJob = lifecycleScope.launch(Dispatchers.IO) {
+            while (isActive) {
+                // Connectivity information is read off the UI and native input threads.
+                val names = runCatching { discovery.allowedInterfaces() }.getOrDefault(emptyArray())
+                withContext(Dispatchers.Main.immediate) {
+                    if (!localInterfaces.contentEquals(names)) {
+                        localInterfaces = names
+                        if (nativeReady && !isDestroyed) setLocalInterfaces(names)
+                    }
+                }
+                delay(1_000)
+            }
+        }
     }
 
     @Keep
@@ -131,6 +164,9 @@ class MainActivity : GameActivity(), NativeGateway {
     }
 
     override fun onDestroy() {
+        localNetworkJob?.cancel()
+        if (nativeReady) setLocalInterfaces(emptyArray())
+        nativeReady = false
         clientViewModel.unbind(this)
         // GameActivity synchronously stops the native thread here.
         super.onDestroy()
@@ -151,9 +187,23 @@ class MainActivity : GameActivity(), NativeGateway {
             .setMessage(Html.fromHtml(message, Html.FROM_HTML_MODE_LEGACY))
             .setPositiveButton(android.R.string.ok, null)
             .show()
+        val fonts = AppFonts.resolve(this)
+        if (fonts.usesBundledSans) {
+            val labels = listOfNotNull(
+                dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle),
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE),
+                dialog.getButton(AlertDialog.BUTTON_NEGATIVE),
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+            )
+            labels.forEach { label ->
+                val original = label.typeface
+                label.typeface = Typeface.create(fonts.sansTypeface,
+                    original?.weight ?: 400, original?.isItalic ?: false)
+            }
+        }
         dialog.findViewById<TextView>(android.R.id.message)?.apply {
-            // Use the platform font without bundling or downloading font assets.
-            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            // Preserve the platform face unless these interface characters need the offline font.
+            typeface = fonts.sansTypeface
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             setLineSpacing(0f, 1.35f)
             movementMethod = LinkMovementMethod.getInstance()

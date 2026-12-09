@@ -52,7 +52,6 @@ TEST(TransmitterConfig, DefaultInvertFlags)
 
 TEST(TransmitterConfig, DefaultMapFlags)
 {
-    CHECK_FALSE(h.tr->GetHomeMap());
     CHECK_FALSE(h.tr->GetPowerMap());
     CHECK_FALSE(h.tr->GetPowerOffMap());
 }
@@ -67,11 +66,6 @@ TEST(TransmitterConfig, DefaultKeyMapping_A)
 TEST(TransmitterConfig, DefaultKeyMapping_B)
 {
     CHECK_EQUAL(N3DS_KEY_INDEX_B, h.tr->GetKeyMapping(INPUT_KEY_INDEX_B));
-}
-
-TEST(TransmitterConfig, DefaultKeyMapping_HOME)
-{
-    CHECK_EQUAL(N3DS_KEY_INDEX_HOME, h.tr->GetKeyMapping(INPUT_KEY_INDEX_HOME));
 }
 
 TEST(TransmitterConfig, DefaultKeyMapping_SHARE_mapsTo_POWER)
@@ -147,15 +141,6 @@ TEST(TransmitterConfig, ParseJson_SwapJoysticks)
     h.tr->ParseJsonConfig(root);
     cJSON_Delete(root);
     CHECK(h.tr->GetSwapJoysticks());
-}
-
-TEST(TransmitterConfig, ParseJson_MapHome)
-{
-    cJSON* root = cJSON_CreateObject();
-    cJSON_AddBoolToObject(root, "mapHome", 1);
-    h.tr->ParseJsonConfig(root);
-    cJSON_Delete(root);
-    CHECK(h.tr->GetHomeMap());
 }
 
 TEST(TransmitterConfig, ParseJson_MapPower)

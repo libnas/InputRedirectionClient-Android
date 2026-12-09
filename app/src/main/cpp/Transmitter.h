@@ -6,11 +6,13 @@
 #define IRCA_TRANSMITTER_H
 #include <jni.h>
 #include <chrono>
+#include <cstdint>
 #include <mutex>
 #include <string>
 #include <array>
 #include <game-activity/native_app_glue/android_native_app_glue.h>
 #include "Config.h"
+#include "LocalRoute.h"
 typedef unsigned int u32;
 
 struct cJSON;
@@ -53,6 +55,7 @@ public:
     void GenerateFrame();
     RetVal GetCfgIP(char *buffer, size_t size);
     void SetCfgIP(const char* ip);
+    void SetLocalInterfaces(const std::vector<std::string>& names);
     void SetInvertAB(bool flg);
     bool GetInvertAB();
     void SetInvertXY(bool flg);
@@ -86,8 +89,6 @@ public:
     void ResolveKeyConflict(bool accept, int sessionId);
     int GetCaptureSessionId();
     void ResetKeyMapping();
-    void SetHomeMap(bool flg);
-    bool GetHomeMap();
     void SetPowerMap(bool flg);
     bool GetPowerMap();
     void SetPowerOffMap(bool flg);
@@ -111,6 +112,8 @@ private:
     bool ProcessKeyCapture(GameActivityKeyEvent* keyEvent, INPUT_KEY_INDEX inIndex);
     void PrepareStickOutput();
     void UpdateInputMonitor();
+    void TrySendFrame();
+    void CloseSocket();
     void RestoreKeyMappings(cJSON* root);
     void ApplyDisabledMappings();
     void SetQuickSwap(INPUT_KEY_INDEX firstInput, INPUT_KEY_INDEX secondInput,
@@ -137,6 +140,11 @@ private:
     FrameData mFrameData;
     char mFrameBuffer[20];
     int mSock;
+    LocalRouteResolver mRouteResolver;
+    LocalRoute mSocketRoute;
+    std::vector<std::string> mLocalInterfaces;
+    uint64_t mLocalInterfacesVersion = 0;
+    uint64_t mAppliedInterfacesVersion = UINT64_MAX;
 };
 
 #endif //IRCA_TRANSMITTER_H

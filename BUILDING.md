@@ -2,7 +2,7 @@
 
 [User guide](README.md) · [中文使用说明](README.zh_CN.md)
 
-Engineering instructions for building and testing version **1.0**, application ID and namespace **`com.libnas.irca`**. For installation and everyday use, follow the user guide.
+Engineering instructions for building and testing version **1.0.1**, application ID and namespace **`com.libnas.irca`**. For installation and everyday use, follow the user guide.
 
 ## Toolchain and verification
 
@@ -19,7 +19,7 @@ Host C++ tests require CppUTest headers and libraries, available as `libcpputest
 The last command requires an Android 11+ emulator or device. Install and launch Debug with:
 
 ```bash
-adb install -r app/build/outputs/apk/debug/InputRedirectionClient-Android-v1.0-debug.apk
+adb install -r app/build/outputs/apk/debug/InputRedirectionClient-Android-v1.0.1-debug.apk
 adb shell am start -n com.libnas.irca/.MainActivity
 ```
 
@@ -29,12 +29,12 @@ Release enables R8, resource shrinking, native `-O3` and ThinLTO. Native regress
 
 ```bash
 ./gradlew -PircaTestBuildType=release -PircaTestRunner=com.libnas.irca.ReleaseSmokeInstrumentation :app:assembleRelease :app:assembleReleaseAndroidTest :app:testReleaseUnitTest :app:lintRelease
-adb install -r app/build/outputs/apk/release/InputRedirectionClient-Android-v1.0-release.apk
+adb install -r app/build/outputs/apk/release/InputRedirectionClient-Android-v1.0.1-release.apk
 adb install -r app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
 adb shell am instrument -w com.libnas.irca.test/com.libnas.irca.ReleaseSmokeInstrumentation
 ```
 
-APKs follow `InputRedirectionClient-Android-v1.0-{debug|release}[-ABI].apk`. Each variant produces a universal APK and `arm64-v8a`, `armeabi-v7a`, `x86`, and `x86_64` APKs. Install a matching ABI or the universal APK. Download published packages from [GitHub Releases](https://github.com/libnas/InputRedirectionClient-Android/releases).
+APKs follow `InputRedirectionClient-Android-v1.0.1-{debug|release}[-ABI].apk`. Each variant produces a universal APK and `arm64-v8a`, `armeabi-v7a`, `x86`, and `x86_64` APKs. Install a matching ABI or the universal APK. Download published packages from [GitHub Releases](https://github.com/libnas/InputRedirectionClient-Android/releases).
 
 For signed Release builds, create a private `keystore.properties` in the project root with these fields:
 
@@ -46,6 +46,8 @@ KEYSTORE_KEY_PASSWORD=
 ```
 
 Fill in the values locally. Keep the key and configuration out of Git, back them up securely, and retain the same signing identity for future updates. Build outputs, caches, logs and release binaries are excluded from the source repository.
+
+The bundled fallback font is licensed under the SIL Open Font License 1.1; its notice is packaged in `app/src/main/assets/licenses/OFL-NotoSansSC.txt`. Configuration schema 3 removes HOME mappings and migrates earlier button indices while preserving the remaining settings.
 
 ## Source layout
 

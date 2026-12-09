@@ -197,7 +197,6 @@ TEST(TransmitterIO, SaveConfig_JsonContent)
     h.tr->SetInvertAB(true);
     h.tr->SetInvertXY(false);
     h.tr->SetSwapJoysticks(true);
-    h.tr->SetHomeMap(true);
     h.tr->SetPowerMap(false);
     h.tr->SetPowerOffMap(true);
     h.tr->SetCppRangePercent(750);

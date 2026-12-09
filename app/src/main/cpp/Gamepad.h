@@ -25,7 +25,6 @@
 #define GAMEPAD_BUTTON_L3       (106)
 #define GAMEPAD_BUTTON_R3       (107)
 #define GAMEPAD_BUTTON_SCRSHOT  (309) // capture button scanCode
-#define GAMEPAD_BUTTON_HOME     (110)
 #define GAMEPAD_BUTTON_SHARE    (130) // share button
 
 /* Alternate D-pad scan codes, normalized to the same logical directions. */
@@ -49,7 +48,6 @@
 #define N3DS_BUTTON_ZL          (2)
 #define N3DS_BUTTON_X           (10)
 #define N3DS_BUTTON_Y           (11)
-#define N3DS_BUTTON_HOME        (0)
 #define N3DS_BUTTON_POWER       (1)
 #define N3DS_BUTTON_SHUTDOWN    (2)
 
@@ -91,7 +89,6 @@ typedef enum N3DS_KEY_INDEX
     N3DS_KEY_INDEX_ZR,
     N3DS_KEY_INDEX_SELECT,
     N3DS_KEY_INDEX_START,
-    N3DS_KEY_INDEX_HOME,
     N3DS_KEY_INDEX_POWER,
     N3DS_KEY_INDEX_UP,
     N3DS_KEY_INDEX_DOWN,
@@ -114,7 +111,6 @@ const N3dsKeyInfo gN3DsKeyTab[MAX_N3DS_KEY_INDEX] =
 /* N3DS_KEY_INDEX_ZR */{"ZR", N3DS_BUTTON_ZR, FOURTH},
 /* N3DS_KEY_INDEX_SELECT */{"SELECT", N3DS_BUTTON_SELECT, FIRST},
 /* N3DS_KEY_INDEX_START */{"START", N3DS_BUTTON_START, FIRST},
-/* N3DS_KEY_INDEX_HOME */{"HOME", N3DS_BUTTON_HOME, FIFTH},
 /* N3DS_KEY_INDEX_POWER */{"POWER", N3DS_BUTTON_POWER, FIFTH},
 /* N3DS_KEY_INDEX_UP */{"+↑", N3DS_BUTTON_UP, FIRST},
 /* N3DS_KEY_INDEX_DOWN */{"+↓", N3DS_BUTTON_DOWN, FIRST},
@@ -141,7 +137,6 @@ typedef enum INPUT_KEY_INDEX
     INPUT_KEY_INDEX_DOWN,
     INPUT_KEY_INDEX_LEFT,
     INPUT_KEY_INDEX_RIGHT,
-    INPUT_KEY_INDEX_HOME,
     INPUT_KEY_INDEX_SHARE,
     INPUT_KEY_INDEX_SCRSHOT,//NS Pro Controller only
     INPUT_KEY_INDEX_INVALID, //Must keep this index as the last one.
@@ -172,7 +167,6 @@ const InputKeyInfo gInputKeyTab[MAX_INPUT_KEY_INDEX]=
 /* KEY_INDEX_DOWN */{"+↓", false, GAMEPAD_BUTTON_DOWN},
 /* KEY_INDEX_LEFT */{"+←", false, GAMEPAD_BUTTON_LEFT},
 /* KEY_INDEX_RIGHT */{"+→", false, GAMEPAD_BUTTON_RIGHT},
-/* KEY_INDEX_HOME */{"HOME", false, GAMEPAD_BUTTON_HOME},
 /* KEY_INDEX_SHARE */{"SHARE", false, GAMEPAD_BUTTON_SHARE},
 /* KEY_INDEX_SCRSHOT */{"SHARE", true, GAMEPAD_BUTTON_SCRSHOT},
 };

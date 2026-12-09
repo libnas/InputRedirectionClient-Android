@@ -126,7 +126,6 @@ TEST(TransmitterSetters, CustomInvertABSetsExactPairAndClearsOnlyConflictingHold
     CHECK_EQUAL(N3DS_KEY_INDEX_INVALID,h.tr->GetKeyMapping(INPUT_KEY_INDEX_X));
     CHECK(TransmitterTestAccess::IsOutputDisabled(h.tr,N3DS_KEY_INDEX_X));
     CHECK_EQUAL(N3DS_KEY_INDEX_Y,h.tr->GetKeyMapping(INPUT_KEY_INDEX_Y));
-    CHECK_EQUAL(N3DS_KEY_INDEX_HOME,h.tr->GetKeyMapping(INPUT_KEY_INDEX_HOME));
     CHECK_EQUAL(N3DS_KEY_INDEX_POWER,h.tr->GetKeyMapping(INPUT_KEY_INDEX_SHARE));
     CHECK_EQUAL(N3DS_KEY_INDEX_POWER,h.tr->GetKeyMapping(INPUT_KEY_INDEX_SCRSHOT));
 }
@@ -146,7 +145,6 @@ TEST(TransmitterSetters, CustomInvertXYSetsExactPairAndClearsOnlyConflictingHold
     CHECK_EQUAL(N3DS_KEY_INDEX_INVALID,h.tr->GetKeyMapping(INPUT_KEY_INDEX_RT));
     CHECK_EQUAL(N3DS_KEY_INDEX_A,h.tr->GetKeyMapping(INPUT_KEY_INDEX_A));
     CHECK_EQUAL(N3DS_KEY_INDEX_B,h.tr->GetKeyMapping(INPUT_KEY_INDEX_B));
-    CHECK_EQUAL(N3DS_KEY_INDEX_HOME,h.tr->GetKeyMapping(INPUT_KEY_INDEX_HOME));
 }
 
 TEST(TransmitterSetters, TurningOffManuallySwappedPairsRestoresIdentityMappings)
@@ -271,20 +269,6 @@ TEST(TransmitterSetters, GetKeyMapping_InvalidInputReturnsInvalid)
 {
     CHECK_EQUAL(N3DS_KEY_INDEX_INVALID, h.tr->GetKeyMapping(MAX_INPUT_KEY_INDEX + 5));
     CHECK_EQUAL(N3DS_KEY_INDEX_INVALID, h.tr->GetKeyMapping(-1));
-}
-
-// ---- SetHomeMap / GetHomeMap ----
-TEST(TransmitterSetters, HomeMap_Enable)
-{
-    h.tr->SetHomeMap(true);
-    CHECK(h.tr->GetHomeMap());
-}
-
-TEST(TransmitterSetters, HomeMap_Disable)
-{
-    h.tr->SetHomeMap(true);
-    h.tr->SetHomeMap(false);
-    CHECK_FALSE(h.tr->GetHomeMap());
 }
 
 // ---- SetPowerMap / GetPowerMap ----

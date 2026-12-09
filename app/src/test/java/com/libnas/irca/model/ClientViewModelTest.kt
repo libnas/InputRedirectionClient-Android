@@ -92,7 +92,7 @@ class ClientViewModelTest {
         api.mappings[0] = 2
         api.mappings[2] = 0
         // A stale disk profile must not replace an already loaded native profile.
-        api.savedCustomMappings = MutableList(19) { if (it < 17) it else -1 }
+        api.savedCustomMappings = api.defaultMappings.toList()
         val vm = model()
         vm.bind(api); vm.onNativeReady(); advanceUntilIdle()
         assertEquals(2, vm.uiState.value.mappings[0])
@@ -174,7 +174,7 @@ class ClientViewModelTest {
         val vm = model()
         vm.bind(api); vm.onNativeReady(); advanceUntilIdle()
         vm.captureMapping(0); advanceUntilIdle()
-        vm.onCaptureResult("A", "HOME", true, "HOME")
+        vm.onCaptureResult("A", "SHARE", true, "POWER")
         advanceUntilIdle()
         assertTrue(vm.uiState.value.conflict!!.special)
         assertEquals(42, vm.uiState.value.conflict!!.sessionId)
@@ -195,6 +195,53 @@ class ClientViewModelTest {
         assertNull(api.capturedTarget)
         assertNull(vm.uiState.value.captureTarget)
         assertEquals(Screen.STICKS, vm.uiState.value.screen)
+    }
+
+    @Test fun outOfRangeSelectionDoesNotWriteNativeOrDisturbAnActiveCapture() = runTest(dispatcher) {
+        val api = FakeNativeGateway()
+        val vm = model()
+        vm.bind(api); vm.onNativeReady(); advanceUntilIdle()
+        vm.captureMapping(2); advanceUntilIdle()
+        api.calls.clear()
+
+        vm.chooseMapping(0, 18)
+        advanceUntilIdle()
+
+        assertTrue(api.calls.isEmpty())
+        assertEquals(2, vm.uiState.value.captureTarget)
+        assertEquals(2, api.capturedTarget)
+    }
+
+    @Test fun compactLastPhysicalInputsAreBothForwardedForNativeConflictHandling() = runTest(dispatcher) {
+        val api = FakeNativeGateway()
+        val vm = model()
+        vm.bind(api); vm.onNativeReady(); advanceUntilIdle()
+        api.calls.clear()
+
+        vm.chooseMapping(0, 16)
+        advanceUntilIdle()
+        vm.chooseMapping(1, 17)
+        advanceUntilIdle()
+
+        assertEquals(listOf("selectMapping:0:16", "selectMapping:1:17"),
+            api.calls.filter { it.startsWith("selectMapping:") })
+    }
+
+    @Test fun compactDpadTargetCanBeCapturedButProtectedTargetCannot() = runTest(dispatcher) {
+        val api = FakeNativeGateway()
+        val vm = model()
+        vm.bind(api); vm.onNativeReady(); advanceUntilIdle()
+
+        vm.captureMapping(11)
+        advanceUntilIdle()
+        assertEquals(11, api.capturedTarget)
+        api.calls.clear()
+        vm.captureMapping(15)
+        advanceUntilIdle()
+
+        assertTrue(api.calls.isEmpty())
+        assertEquals(11, vm.uiState.value.captureTarget)
+        assertEquals(11, api.capturedTarget)
     }
 
     @Test fun savedNavigationAndThemeTakePrecedenceOverInitialPreferences() = runTest(dispatcher) {
@@ -229,7 +276,8 @@ private class FakeNativeGateway : NativeGateway {
     var saves = 0
     var capturedTarget: Int? = null
     var resolved: Pair<Boolean, Int>? = null
-    val mappings = MutableList(19) { if (it < 17) it else -1 }
+    val defaultMappings = listOf(0, 1, 2, 3, 8, 9, 4, 5, 6, 7, -1, -1, 11, 12, 13, 14, 10, -1)
+    val mappings = defaultMappings.toMutableList()
     var savedCustomMappings: List<Int>? = null
     var resetReturnsSimple = false
 
@@ -270,7 +318,7 @@ private class FakeNativeGateway : NativeGateway {
     override fun getCaptureSessionId() = 42
     override fun resetKeyMapping() {
         calls += "resetMappings"
-        mappings.indices.forEach { mappings[it] = if (it < 17) it else -1 }
+        mappings.indices.forEach { mappings[it] = defaultMappings[it] }
         savedCustomMappings = mappings.toList()
         if (resetReturnsSimple) mappingMode = 0
     }

@@ -10,8 +10,10 @@ add_library(irca SHARED
         JNIAdapt.cpp
         main.cpp
         Transmitter.cpp
+        LocalRoute.cpp
         cJSON.c
 )
+target_compile_features(irca PRIVATE cxx_std_17)
 
 # Searches for a package provided by the game activity dependency
 find_package(game-activity REQUIRED CONFIG)

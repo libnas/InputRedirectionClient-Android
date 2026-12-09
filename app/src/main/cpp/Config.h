@@ -7,7 +7,7 @@
 #include "Gamepad.h"
 
 #define CONFIG_IP_MAX_LEN 64
-#define CONFIG_JSON_VERSION 2
+#define CONFIG_JSON_VERSION 3
 
 
 typedef enum KEYMAP_MODE
@@ -32,7 +32,6 @@ typedef struct GamepadCfg
     int cppRangePercentTenths;
     bool invertAB;
     bool invertXY;
-    bool mapHome;
     bool mapPower;
     bool mapShut;
     N3DS_KEY_INDEX  targetKeyIndex[MAX_INPUT_KEY_INDEX];

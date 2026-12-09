@@ -1,7 +1,101 @@
+import com.android.build.api.artifact.ScopedArtifact
+import com.android.build.api.variant.ScopedArtifacts
+import org.gradle.api.file.Directory
+import org.gradle.api.file.RegularFile
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.ListProperty
+import org.gradle.api.tasks.Classpath
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import java.util.jar.JarEntry
+import java.util.jar.JarFile
+import java.util.jar.JarOutputStream
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+}
+
+/** Remove only the unused automatic downloader entry point, before Startup's keep rules reach R8. */
+abstract class OfflineEmojiClasses extends DefaultTask {
+    @Classpath
+    abstract ListProperty<RegularFile> getAllJars()
+
+    @InputFiles
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ListProperty<Directory> getAllDirectories()
+
+    @OutputFile
+    abstract RegularFileProperty getOutput()
+
+    static boolean isProgramClass(String name) {
+        // Match D8/R8: Java module descriptors and multi-release META-INF entries are metadata.
+        name.endsWith('.class') && !name.endsWith('module-info.class') &&
+            !name.startsWith('META-INF/') && !name.startsWith('/META-INF/')
+    }
+
+    static void addClass(SortedMap<String, byte[]> classes, Map<String, String> origins,
+                         String name, byte[] contents, String origin) {
+        String previous = origins.putIfAbsent(name, origin)
+        if (previous != null) {
+            throw new GradleException("Duplicate class ${name} in ${previous} and ${origin}")
+        }
+        String prefix = 'androidx/emoji2/text/EmojiCompatInitializer'
+        if (name == prefix + '.class' || name.startsWith(prefix + '$')) return
+        classes.put(name, contents)
+    }
+
+    @TaskAction
+    void filterClasses() {
+        SortedMap<String, byte[]> classes = new TreeMap<>()
+        Map<String, String> origins = new HashMap<>()
+        allJars.get().each { input ->
+            new JarFile(input.asFile).withCloseable { jar ->
+                jar.entries().each { entry ->
+                    if (!entry.directory && OfflineEmojiClasses.isProgramClass(entry.name)) {
+                        jar.getInputStream(entry).withCloseable { stream ->
+                            OfflineEmojiClasses.addClass(classes, origins, entry.name, stream.bytes, input.asFile.path)
+                        }
+                    }
+                }
+            }
+        }
+        allDirectories.get().each { input ->
+            File directory = input.asFile
+            directory.eachFileRecurse(groovy.io.FileType.FILES) { file ->
+                String name = directory.toPath().relativize(file.toPath()).toString()
+                    .replace(File.separatorChar, '/' as char)
+                if (OfflineEmojiClasses.isProgramClass(name)) {
+                    OfflineEmojiClasses.addClass(classes, origins, name, file.bytes, directory.path)
+                }
+            }
+        }
+
+        // CLASSES and JAVA_RES are separate AGP artifacts. Java resources keep their normal pipeline.
+        File target = output.get().asFile
+        target.parentFile.mkdirs()
+        new JarOutputStream(new BufferedOutputStream(new FileOutputStream(target))).withCloseable { jar ->
+            classes.each { name, contents ->
+                JarEntry entry = new JarEntry(name)
+                entry.time = 0L
+                jar.putNextEntry(entry)
+                jar.write(contents)
+                jar.closeEntry()
+            }
+        }
+        logger.lifecycle("Removed {} unused automatic emoji initializer classes", origins.size() - classes.size())
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    def filterTask = tasks.register("filter${variant.name.capitalize()}OfflineEmojiClasses", OfflineEmojiClasses)
+    variant.artifacts.forScope(ScopedArtifacts.Scope.ALL).use(filterTask).toTransform(
+        ScopedArtifact.CLASSES.INSTANCE,
+        { task -> task.allJars }, { task -> task.allDirectories }, { task -> task.output })
 }
 
 def keystoreProperties = new Properties()
@@ -20,8 +114,8 @@ android {
         minSdk 30
         targetSdk 36
         resourceConfigurations += ["en", "b+zh+Hans", "b+zh+Hant"]
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.0.1"
 
         testInstrumentationRunner providers.gradleProperty('ircaTestRunner').getOrElse('androidx.test.runner.AndroidJUnitRunner')
         externalNativeBuild {
@@ -101,6 +195,8 @@ android {
 dependencies {
 
     implementation libs.appcompat
+    // The manifest explicitly customizes this already bundled runtime provider.
+    implementation libs.startup.runtime
     implementation libs.material
     implementation libs.games.activity
     implementation platform(libs.compose.bom)

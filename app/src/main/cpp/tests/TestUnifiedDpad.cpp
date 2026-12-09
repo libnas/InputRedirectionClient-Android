@@ -93,7 +93,7 @@ TEST(UnifiedDpad, SimpleModeSaveCanonicalizesPreservedLegacyCustomProfile)
 TEST(UnifiedDpad, NewSchemaInvalidInputIsNotReinterpretedAsOldUpAlias)
 {
     parse(R"({"version":2,"ctrlType":1,"keyMapMode":1,"comboKey1":12,"comboKey2":19,"mapShut":true,"keyMappings":{"A":19,"+↑":-1}})");
-    CHECK_EQUAL(19,MAX_INPUT_KEY_INDEX);
+    CHECK_EQUAL(18,MAX_INPUT_KEY_INDEX);
     CHECK_EQUAL(INPUT_KEY_INDEX_INVALID,TransmitterTestAccess::GetConfig(h.tr)->gamepadCfg.shutKeys[1]);
     h.pressScanCode(544); h.tr->GenerateFrame();
     CHECK_EQUAL(0,TransmitterTestAccess::GetFrameData(h.tr)->interfaceButtons & (1u<<N3DS_BUTTON_SHUTDOWN));
@@ -155,7 +155,6 @@ TEST(UnifiedDpad, NonJoyconLegacyTypesUseTheSameGenericAliasPriority)
 TEST(UnifiedDpad, MigrationProtectsSpecialDefaultsAndKeepsExplicitNone)
 {
     parse(R"({"keyMapMode":1,"ctrlType":1,"keyMappings":{"A":16,"X":17,"Y":18,"B":19,"+↑":-1},"disabledOutputs":{"B":true}})");
-    CHECK_EQUAL(N3DS_KEY_INDEX_HOME,h.tr->GetKeyMapping(INPUT_KEY_INDEX_HOME));
     CHECK_EQUAL(N3DS_KEY_INDEX_POWER,h.tr->GetKeyMapping(INPUT_KEY_INDEX_SHARE));
     CHECK_EQUAL(N3DS_KEY_INDEX_POWER,h.tr->GetKeyMapping(INPUT_KEY_INDEX_SCRSHOT));
     CHECK_EQUAL(N3DS_KEY_INDEX_INVALID,h.tr->GetKeyMapping(INPUT_KEY_INDEX_UP));

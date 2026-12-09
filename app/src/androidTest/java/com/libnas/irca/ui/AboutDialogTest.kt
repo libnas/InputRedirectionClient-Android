@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.libnas.irca.BuildConfig
 import com.libnas.irca.MainActivity
@@ -43,7 +44,7 @@ class AboutDialogTest {
         val version = compose.activity.getString(R.string.about_version, BuildConfig.VERSION_NAME)
         compose.onNodeWithContentDescription(aboutLabel).performClick()
 
-        onView(withId(android.R.id.message)).check { view, error ->
+        onView(withId(android.R.id.message)).inRoot(isDialog()).check { view, error ->
             if (error != null) throw error
             val message = view as TextView
             val text = message.text as Spanned

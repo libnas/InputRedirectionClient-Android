@@ -41,23 +41,28 @@ int percentFromLegacyRange(int range, int fullRange)
     return percent;
 }
 
-bool isLegacyInputSchema(const cJSON* root)
+int savedInputSchemaVersion(const cJSON* root)
 {
     const cJSON* version=cJSON_GetObjectItem(root,"version");
-    return !cJSON_IsNumber(version) || version->valueint < 2;
+    return cJSON_IsNumber(version) ? version->valueint : 1;
 }
-int normalizeSavedInput(int input,bool legacy)
+int normalizeSavedInput(int input,int version)
 {
-    if(legacy && input >= 19 && input <= 22) return INPUT_KEY_INDEX_UP+input-19;
+    // Older schemas stored physical button indices rather than their stable Android keycodes.
+    if(version < 2 && input >= 19 && input <= 22) return INPUT_KEY_INDEX_UP+input-19;
+    if(version < 3) {
+        if(input == 16) return INPUT_KEY_INDEX_INVALID;
+        if(input == 17 || input == 18) --input;
+    }
     return input >= 0 && input < MAX_INPUT_KEY_INDEX ? input : INPUT_KEY_INDEX_INVALID;
 }
 bool isProtectedOutput(int output)
 {
-    return output == N3DS_KEY_INDEX_HOME || output == N3DS_KEY_INDEX_POWER || output == N3DS_KEY_INDEX_SHUTDOWN;
+    return output == N3DS_KEY_INDEX_POWER || output == N3DS_KEY_INDEX_SHUTDOWN;
 }
 bool isProtectedInput(int input)
 {
-    return input == INPUT_KEY_INDEX_HOME || input == INPUT_KEY_INDEX_SHARE || input == INPUT_KEY_INDEX_SCRSHOT;
+    return input == INPUT_KEY_INDEX_SHARE || input == INPUT_KEY_INDEX_SCRSHOT;
 }
 std::array<int,MAX_N3DS_KEY_INDEX> canonicalMappings(const cJSON* root)
 {
@@ -65,7 +70,8 @@ std::array<int,MAX_N3DS_KEY_INDEX> canonicalMappings(const cJSON* root)
     result.fill(-2); // Absent preserves defaults; -1 explicitly has no source.
     std::array<int,MAX_INPUT_KEY_INDEX> owner,priority;
     owner.fill(-1); priority.fill(-1);
-    bool legacy=isLegacyInputSchema(root);
+    const int version=savedInputSchemaVersion(root);
+    const bool legacy=version < 2;
     const cJSON* type=cJSON_GetObjectItem(root,"ctrlType");
     bool preferOldScan=legacy && cJSON_IsNumber(type) && type->valueint == 1;
     const cJSON* mappings=cJSON_GetObjectItem(root,"keyMappings");
@@ -80,7 +86,7 @@ std::array<int,MAX_N3DS_KEY_INDEX> canonicalMappings(const cJSON* root)
         if(!cJSON_IsNumber(value) || value->valuedouble != value->valueint) continue;
         int old=value->valueint;
         if(old == -1) { result[out]=-1; continue; }
-        int input=normalizeSavedInput(old,legacy);
+        int input=normalizeSavedInput(old,version);
         if(input == INPUT_KEY_INDEX_INVALID || isProtectedInput(input)) {
             result[out]=-1;
             continue;
@@ -96,7 +102,6 @@ std::array<int,MAX_N3DS_KEY_INDEX> canonicalMappings(const cJSON* root)
         if(previous != -1) result[previous]=-1;
         owner[input]=out; priority[input]=rank; result[out]=input;
     }
-    result[N3DS_KEY_INDEX_HOME]=INPUT_KEY_INDEX_HOME;
     result[N3DS_KEY_INDEX_POWER]=INPUT_KEY_INDEX_SHARE;
     result[N3DS_KEY_INDEX_SHUTDOWN]=-1;
     return result;
@@ -156,7 +161,7 @@ Transmitter::Transmitter(struct android_app *app)
 
 Transmitter::~Transmitter()
 {
-    if(mSock >= 0) close(mSock);
+    CloseSocket();
 }
 
 Transmitter *Transmitter::CreateInstance(struct android_app *app) {
@@ -197,7 +202,6 @@ void Transmitter::SetDefaultConfigValue()
     std::fill(std::begin(mDisabledOutputs), std::end(mDisabledOutputs), false);
     mCfg.gamepadCfg.invertAB = false;
     mCfg.gamepadCfg.invertXY = false;
-    mCfg.gamepadCfg.mapHome = false;
     mCfg.gamepadCfg.mapPower = false;
     mCfg.gamepadCfg.mapShut = false;
     SetDefaultKeyMapValue();
@@ -257,9 +261,6 @@ void Transmitter::SetDefaultKeyMapValue()
                 break;
             case INPUT_KEY_INDEX_L3:
                 mCfg.gamepadCfg.targetKeyIndex[i] = N3DS_KEY_INDEX_INVALID;
-                break;
-            case INPUT_KEY_INDEX_HOME:
-                mCfg.gamepadCfg.targetKeyIndex[i] = N3DS_KEY_INDEX_HOME;
                 break;
             case INPUT_KEY_INDEX_SHARE:
                 mCfg.gamepadCfg.targetKeyIndex[i] = N3DS_KEY_INDEX_POWER;
@@ -337,17 +338,14 @@ void Transmitter::ParseJsonConfig(cJSON *root)
             if(cJSON_IsBool(value)) mDisabledOutputs[i]=cJSON_IsTrue(value);
         }
 
-    bool legacy=isLegacyInputSchema(root);
+    const int version=savedInputSchemaVersion(root);
     cJSON* ck1=cJSON_GetObjectItem(root,"comboKey1");
     cJSON* ck2=cJSON_GetObjectItem(root,"comboKey2");
-    if(cJSON_IsNumber(ck1)) mCfg.gamepadCfg.shutKeys[0]=static_cast<INPUT_KEY_INDEX>(normalizeSavedInput(ck1->valueint,legacy));
-    if(cJSON_IsNumber(ck2)) mCfg.gamepadCfg.shutKeys[1]=static_cast<INPUT_KEY_INDEX>(normalizeSavedInput(ck2->valueint,legacy));
+    if(cJSON_IsNumber(ck1)) mCfg.gamepadCfg.shutKeys[0]=static_cast<INPUT_KEY_INDEX>(normalizeSavedInput(ck1->valueint,version));
+    if(cJSON_IsNumber(ck2)) mCfg.gamepadCfg.shutKeys[1]=static_cast<INPUT_KEY_INDEX>(normalizeSavedInput(ck2->valueint,version));
     if(mCfg.gamepadCfg.shutKeys[0] == mCfg.gamepadCfg.shutKeys[1])
         mCfg.gamepadCfg.shutKeys[1]=INPUT_KEY_INDEX_INVALID;
     if(mCfg.gamepadCfg.keyMapMode == KEYMAP_MODE_CUSTOM) RestoreKeyMappings(root);
-
-    cJSON *mh = cJSON_GetObjectItem(root, "mapHome");
-    if(cJSON_IsBool(mh)) SetHomeMap(cJSON_IsTrue(mh));
 
     cJSON *mp = cJSON_GetObjectItem(root, "mapPower");
     if(cJSON_IsBool(mp)) SetPowerMap(cJSON_IsTrue(mp));
@@ -433,7 +431,6 @@ Transmitter::RetVal Transmitter::SaveConfig()
     cJSON_AddBoolToObject(root, "invertXY", GetInvertXY());
     cJSON_AddNumberToObject(root, "comboKey1", static_cast<int>(mCfg.gamepadCfg.shutKeys[0]));
     cJSON_AddNumberToObject(root, "comboKey2", static_cast<int>(mCfg.gamepadCfg.shutKeys[1]));
-    cJSON_AddBoolToObject(root, "mapHome", mCfg.gamepadCfg.mapHome);
     cJSON_AddBoolToObject(root, "mapPower", mCfg.gamepadCfg.mapPower);
     cJSON_AddBoolToObject(root, "mapShut", mCfg.gamepadCfg.mapShut);
 
@@ -515,22 +512,81 @@ Transmitter::RetVal Transmitter::SaveConfig()
 
 void Transmitter::SendFrame()
 {
-    if(mSock < 0)
+    TrySendFrame();
+    // A blocked destination or failed socket must retain the normal cadence.
+    mLastSendTime = clock::now();
+}
+
+void Transmitter::CloseSocket()
+{
+    if (mSock >= 0) close(mSock);
+    mSock = -1;
+    mSocketRoute = {};
+}
+
+void Transmitter::TrySendFrame()
+{
+    char ip[CONFIG_IP_MAX_LEN];
     {
-        mSock = socket(AF_INET, SOCK_DGRAM, 0);
-        if(mSock < 0) return;
+        std::lock_guard<std::recursive_mutex> stateLock(mCaptureMutex);
+        memcpy(ip, mCfg.ip, sizeof(ip));
+        ip[sizeof(ip) - 1] = '\0';
+        if (mAppliedInterfacesVersion != mLocalInterfacesVersion) {
+            mRouteResolver.SetAllowedInterfaces(mLocalInterfaces);
+            mAppliedInterfacesVersion = mLocalInterfacesVersion;
+        }
     }
+    LocalRoute route;
+    if (!mRouteResolver.Resolve(ip, route)) {
+        CloseSocket();
+        return;
+    }
+    if (mSocketRoute.interfaceIndex != route.interfaceIndex ||
+        mSocketRoute.source.s_addr != route.source.s_addr) CloseSocket();
+    if (mSock < 0) {
+        mSock = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+        if (mSock < 0) {
+            mRouteResolver.Invalidate();
+            return;
+        }
+        sockaddr_in local = {};
+        local.sin_family = AF_INET;
+        local.sin_addr = route.source;
+        if (bind(mSock, reinterpret_cast<sockaddr*>(&local), sizeof(local)) != 0) {
+            CloseSocket();
+            mRouteResolver.Invalidate();
+            return;
+        }
+        mSocketRoute = route;
+    }
+
     sockaddr_in addr = {};
     addr.sin_family = AF_INET;
     addr.sin_port = htons(N3DS_UDP_PORT);
-    inet_pton(AF_INET, mCfg.ip, &addr.sin_addr);
-    if(sendto(mSock, mFrameBuffer, 20, 0,
-              reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) < 0)
-    {
-        close(mSock);
-        mSock = -1;
+    addr.sin_addr = route.destination;
+    iovec payload = {mFrameBuffer, N3DS_FRAME_SIZE};
+    alignas(cmsghdr) unsigned char control[CMSG_SPACE(sizeof(in_pktinfo))] = {};
+    msghdr message = {};
+    message.msg_name = &addr;
+    message.msg_namelen = sizeof(addr);
+    message.msg_iov = &payload;
+    message.msg_iovlen = 1;
+    message.msg_control = control;
+    message.msg_controllen = sizeof(control);
+    cmsghdr* header = CMSG_FIRSTHDR(&message);
+    header->cmsg_level = IPPROTO_IP;
+    header->cmsg_type = IP_PKTINFO;
+    header->cmsg_len = CMSG_LEN(sizeof(in_pktinfo));
+    in_pktinfo info = {};
+    info.ipi_ifindex = static_cast<int>(route.interfaceIndex);
+    info.ipi_spec_dst = route.source;
+    memcpy(CMSG_DATA(header), &info, sizeof(info));
+    // Explicit output interface on EVERY datagram. If it disappears or Android
+    // cannot route on it, fail; never fall back to the default/mobile network.
+    if (sendmsg(mSock, &message, 0) != N3DS_FRAME_SIZE) {
+        CloseSocket();
+        mRouteResolver.Invalidate();
     }
-    mLastSendTime = clock::now();
 }
 
 void Transmitter::TaskLoop()
@@ -609,7 +665,6 @@ void Transmitter::OutputKeyIndexToFrameData(N3DS_KEY_INDEX outIndex)
     if(outIndex < 0 || outIndex >= MAX_N3DS_KEY_INDEX) return;
     if(outIndex == N3DS_KEY_INDEX_POWER && !mCfg.gamepadCfg.mapPower) return;
 
-    if(outIndex == N3DS_KEY_INDEX_HOME && !mCfg.gamepadCfg.mapHome) return;
     switch(gN3DsKeyTab[outIndex].obj)
     {
         case FIRST:
@@ -630,31 +685,7 @@ void Transmitter::OutputKeyIndexToFrameData(N3DS_KEY_INDEX outIndex)
 
 bool Transmitter::IsCapturableKey(INPUT_KEY_INDEX idx)
 {
-    switch(idx)
-    {
-        case INPUT_KEY_INDEX_A:
-        case INPUT_KEY_INDEX_B:
-        case INPUT_KEY_INDEX_X:
-        case INPUT_KEY_INDEX_Y:
-        case INPUT_KEY_INDEX_LB:
-        case INPUT_KEY_INDEX_RB:
-        case INPUT_KEY_INDEX_LT:
-        case INPUT_KEY_INDEX_RT:
-        case INPUT_KEY_INDEX_L3:
-        case INPUT_KEY_INDEX_R3:
-        case INPUT_KEY_INDEX_SELECT:
-        case INPUT_KEY_INDEX_START:
-        case INPUT_KEY_INDEX_HOME:
-        case INPUT_KEY_INDEX_SHARE:
-        case INPUT_KEY_INDEX_SCRSHOT:
-        case INPUT_KEY_INDEX_UP:
-        case INPUT_KEY_INDEX_DOWN:
-        case INPUT_KEY_INDEX_LEFT:
-        case INPUT_KEY_INDEX_RIGHT:
-            return true;
-        default:
-            return false;
-    }
+    return idx >= 0 && idx < MAX_INPUT_KEY_INDEX;
 }
 
 INPUT_KEY_INDEX Transmitter::FindPhysKeyForN3dsKey(N3DS_KEY_INDEX n3dsKey,
@@ -993,6 +1024,7 @@ void Transmitter::MotionEventToFrameData()
 
 Transmitter::RetVal Transmitter::GetCfgIP(char *buffer, size_t size)
 {
+    std::lock_guard<std::recursive_mutex> stateLock(mCaptureMutex);
     if(nullptr == buffer || size == 0)
     {
         ALOGE("buffer is nullptr or size is 0");
@@ -1010,8 +1042,18 @@ Transmitter::RetVal Transmitter::GetCfgIP(char *buffer, size_t size)
 
 void Transmitter::SetCfgIP(const char* ip)
 {
-    strncpy(mCfg.ip, ip, CONFIG_IP_MAX_LEN - 1);
+    std::lock_guard<std::recursive_mutex> stateLock(mCaptureMutex);
+    strncpy(mCfg.ip, ip ? ip : "", CONFIG_IP_MAX_LEN - 1);
     mCfg.ip[CONFIG_IP_MAX_LEN - 1] = '\0';
+}
+
+void Transmitter::SetLocalInterfaces(const std::vector<std::string>& names)
+{
+    std::lock_guard<std::recursive_mutex> stateLock(mCaptureMutex);
+    if (mLocalInterfaces != names) {
+        mLocalInterfaces = names;
+        ++mLocalInterfacesVersion;
+    }
 }
 
 
@@ -1063,16 +1105,6 @@ bool Transmitter::GetInvertXY()
            mCfg.gamepadCfg.targetKeyIndex[INPUT_KEY_INDEX_Y] == N3DS_KEY_INDEX_X &&
            (mCfg.gamepadCfg.keyMapMode != KEYMAP_MODE_CUSTOM ||
             (!mDisabledOutputs[N3DS_KEY_INDEX_X] && !mDisabledOutputs[N3DS_KEY_INDEX_Y]));
-}
-
-void Transmitter::SetHomeMap(bool flg)
-{
-    mCfg.gamepadCfg.mapHome = flg;
-}
-
-bool Transmitter::GetHomeMap()
-{
-    return mCfg.gamepadCfg.mapHome;
 }
 
 void Transmitter::SetPowerMap(bool flg)
@@ -1218,7 +1250,7 @@ void Transmitter::ResolveKeyConflict(bool accept, int sessionId)
     // Reject stale resolution requests from dismissed capture sessions
     if(sessionId != 0 && sessionId != mConflictSessionId) return;
 
-    bool special = mConflictOldN3dsIdx == N3DS_KEY_INDEX_HOME || mConflictOldN3dsIdx == N3DS_KEY_INDEX_POWER
+    bool special = mConflictOldN3dsIdx == N3DS_KEY_INDEX_POWER
         || mConflictOldN3dsIdx == N3DS_KEY_INDEX_SHUTDOWN;
     if(accept && !special)
     {
@@ -1339,7 +1371,7 @@ void Transmitter::SelectKeyMapping(int targetIndex, int physicalIndex)
 {
     std::lock_guard<std::recursive_mutex> stateLock(mCaptureMutex);
     if(targetIndex < 0 || targetIndex >= MAX_N3DS_KEY_INDEX ||
-       targetIndex == N3DS_KEY_INDEX_HOME || targetIndex == N3DS_KEY_INDEX_POWER ||
+       targetIndex == N3DS_KEY_INDEX_POWER ||
        targetIndex == N3DS_KEY_INDEX_SHUTDOWN || physicalIndex < -1 || physicalIndex >= MAX_INPUT_KEY_INDEX)
         return;
     if(mCfg.gamepadCfg.keyMapMode != KEYMAP_MODE_CUSTOM) return;
@@ -1424,7 +1456,6 @@ void Transmitter::RestoreKeyMappings(cJSON* root)
     for(int out=0;out<MAX_N3DS_KEY_INDEX;++out)
         if(!isProtectedOutput(out) && mappings[out] >= 0 && mappings[out] < MAX_INPUT_KEY_INDEX)
             mCfg.gamepadCfg.targetKeyIndex[mappings[out]]=static_cast<N3DS_KEY_INDEX>(out);
-    mCfg.gamepadCfg.targetKeyIndex[INPUT_KEY_INDEX_HOME]=N3DS_KEY_INDEX_HOME;
     mCfg.gamepadCfg.targetKeyIndex[INPUT_KEY_INDEX_SHARE]=N3DS_KEY_INDEX_POWER;
     mCfg.gamepadCfg.targetKeyIndex[INPUT_KEY_INDEX_SCRSHOT]=N3DS_KEY_INDEX_POWER;
     ApplyDisabledMappings();

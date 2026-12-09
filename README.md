@@ -4,9 +4,15 @@
 
 Use a physical controller connected to your Android device to play on Nintendo 3DS over your local network.
 
-**[Download v1.0](https://github.com/libnas/InputRedirectionClient-Android/releases/tag/v1.0)** · Android **11 or newer**
+**[Download v1.0.1](https://github.com/libnas/InputRedirectionClient-Android/releases/tag/v1.0.1)** · Android **11 or newer**
 
 The app appears on your home screen as **3DS controller remapping**, or **3DS手柄映射** in Chinese. All Chinese locales use Simplified Chinese; other locales use English.
+
+## What's new in v1.0.1
+
+- Controller packets use only a verified local Wi-Fi, Ethernet or phone hotspot connection to the 3DS, with no mobile-data fallback. Sending stops if that connection is no longer available or cannot be verified.
+- HOME mapping has been removed. Existing settings are migrated automatically; the remaining button mappings are preserved.
+- Startup resources are included in the APK. The app prefers system fonts and uses a bundled open-source font when characters are missing. It does not automatically download an Emoji font.
 
 ## Requirements
 
@@ -17,25 +23,27 @@ The app appears on your home screen as **3DS controller remapping**, or **3DS手
 
 ## Download and install
 
-1. Open the [v1.0 release page](https://github.com/libnas/InputRedirectionClient-Android/releases/tag/v1.0).
+1. Open the [v1.0.1 release page](https://github.com/libnas/InputRedirectionClient-Android/releases/tag/v1.0.1).
 2. Download a **Release APK** from the table below. If you are unsure about your device's architecture, choose the universal APK.
 3. Open the downloaded APK on Android. If prompted, allow the browser or file manager to install apps, then complete installation.
 
 | APK | Choose this for |
 |---|---|
-| [Universal — recommended](https://github.com/libnas/InputRedirectionClient-Android/releases/download/v1.0/InputRedirectionClient-Android-v1.0-release.apk) | Any supported device; no architecture selection needed |
-| [arm64-v8a](https://github.com/libnas/InputRedirectionClient-Android/releases/download/v1.0/InputRedirectionClient-Android-v1.0-release-arm64-v8a.apk) | 64-bit ARM devices |
-| [armeabi-v7a](https://github.com/libnas/InputRedirectionClient-Android/releases/download/v1.0/InputRedirectionClient-Android-v1.0-release-armeabi-v7a.apk) | 32-bit ARM devices |
-| [x86_64](https://github.com/libnas/InputRedirectionClient-Android/releases/download/v1.0/InputRedirectionClient-Android-v1.0-release-x86_64.apk) / [x86](https://github.com/libnas/InputRedirectionClient-Android/releases/download/v1.0/InputRedirectionClient-Android-v1.0-release-x86.apk) | Devices or emulators using Intel-compatible architectures |
+| [Universal — recommended](https://github.com/libnas/InputRedirectionClient-Android/releases/download/v1.0.1/InputRedirectionClient-Android-v1.0.1-release.apk) | Any supported device; no architecture selection needed |
+| [arm64-v8a](https://github.com/libnas/InputRedirectionClient-Android/releases/download/v1.0.1/InputRedirectionClient-Android-v1.0.1-release-arm64-v8a.apk) | 64-bit ARM devices |
+| [armeabi-v7a](https://github.com/libnas/InputRedirectionClient-Android/releases/download/v1.0.1/InputRedirectionClient-Android-v1.0.1-release-armeabi-v7a.apk) | 32-bit ARM devices |
+| [x86_64](https://github.com/libnas/InputRedirectionClient-Android/releases/download/v1.0.1/InputRedirectionClient-Android-v1.0.1-release-x86_64.apk) / [x86](https://github.com/libnas/InputRedirectionClient-Android/releases/download/v1.0.1/InputRedirectionClient-Android-v1.0.1-release-x86.apk) | Devices or emulators using Intel-compatible architectures |
 
 The Debug APK and symbols archive are for development. For everyday use, install a Release APK.
+
+To update, install the new Release APK over the existing app signed by the same publisher. Your saved settings are retained.
 
 ## Usage
 
 ### Basic setup
 
 1. Connect your controller to Android.
-2. Connect Android and the 3DS to the same local network. You can also connect the 3DS to your Android device's Wi-Fi hotspot.
+2. Connect Android and the 3DS to the same local network and subnet. You can also connect the 3DS directly to your Android device's Wi-Fi hotspot; mobile data alone cannot connect to the 3DS.
 3. On the 3DS, open the Rosalina menu with **L + Select + D-Pad Down**.
 4. Choose **Miscellaneous options... → Start InputRedirection**. Wait for **Starting InputRedirection... OK**, then press **B** to return. Note the 3DS IP address shown on the bottom screen.
 5. Open the app's **3DS Status** page, enter that IPv4 address and tap **Save**.

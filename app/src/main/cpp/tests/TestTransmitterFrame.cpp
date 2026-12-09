@@ -74,28 +74,6 @@ TEST(TransmitterFrame, KeyEventToFrameData_ZRPress)
     CHECK((fd->irButtonsState & (1 << N3DS_BUTTON_ZR)) != 0);
 }
 
-// ---- KeyEventToFrameData: HOME (FIFTH obj, when mapped) ----
-TEST(TransmitterFrame, KeyEventToFrameData_HomePress)
-{
-    h.tr->SetHomeMap(true);
-    h.tr->SetKeyMapping(INPUT_KEY_INDEX_HOME, N3DS_KEY_INDEX_HOME);
-    h.pressKey(GAMEPAD_BUTTON_HOME, 0);
-    h.tr->GenerateFrame();
-    FrameData* fd = TransmitterTestAccess::GetFrameData(h.tr);
-    CHECK((fd->interfaceButtons & (1 << N3DS_BUTTON_HOME)) != 0);
-}
-
-// ---- KeyEventToFrameData: HOME not mapped ----
-TEST(TransmitterFrame, KeyEventToFrameData_HomeNotMapped)
-{
-    h.tr->SetHomeMap(false);
-    h.tr->SetKeyMapping(INPUT_KEY_INDEX_HOME, N3DS_KEY_INDEX_HOME);
-    h.pressKey(GAMEPAD_BUTTON_HOME, 0);
-    h.tr->GenerateFrame();
-    FrameData* fd = TransmitterTestAccess::GetFrameData(h.tr);
-    CHECK_EQUAL(0, fd->interfaceButtons);
-}
-
 // ---- KeyEventToFrameData: un-mapped key (N3DS_KEY_INDEX_INVALID) ----
 TEST(TransmitterFrame, KeyEventToFrameData_UnmappedKey)
 {

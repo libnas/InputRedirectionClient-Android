@@ -16,6 +16,7 @@ endif()
 
 add_executable(transmitter_tests
     ${CMAKE_CURRENT_SOURCE_DIR}/../Transmitter.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../LocalRoute.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../cJSON.c
     main.cpp
     TestTransmitterSetters.cpp
@@ -29,6 +30,9 @@ add_executable(transmitter_tests
     TestTransmitterInputOptions.cpp
     TestTransmitterSendTiming.cpp
     TestStickSwap.cpp
+    TestLocalTraffic.cpp
+    TestLocalRoute.cpp
+    TestHomeRemoved.cpp
 )
 
 target_include_directories(transmitter_tests BEFORE PRIVATE
