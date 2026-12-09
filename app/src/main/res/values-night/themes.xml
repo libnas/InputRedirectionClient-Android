@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.InputRedirectionClientAndroid" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="colorPrimary">#74DDC9</item>
+        <item name="colorSecondary">#74DDC9</item>
+        <item name="android:windowBackground">#0C141B</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">InputRedirectionClient-Android</string>
+    <string name="launcher_name">3DS手柄映射</string>
+    <string name="bt_txt_save">保存</string>
+    <string name="right_stick_conversion">右摇杆转换</string>
+    <string name="disable_c">禁用 C 摇杆输出</string>
+    <string name="disable_c_forced">右摇杆转换开启时，强制禁用 C 摇杆输出；关闭转换后恢复手动设置。</string>
+    <string name="invert_y">反转左摇杆上下方向</string>
+    <string name="invert_cpp_y">反转右摇杆上下方向</string>
+    <string name="title_input_monitor">输入监视器</string>
+    <string name="mapping_choose_title">选择 3DS %1$s 对应的手柄键</string>
+    <string name="mapping_capture">按手柄按键捕获…</string>
+    <string name="mapping_none">无映射</string>
+    <string name="mapping_share_key">SHARE（Xbox 分享键）</string>
+    <string name="mapping_capture_key">Capture（Nintendo 截图键）</string>
+    <string name="capture_hint">请按下手柄按键</string>
+    <string name="capture_prompt_cancel">取消</string>
+    <string name="reset_defaults">恢复默认</string>
+    <string name="reset_defaults_confirm">将恢复所有按键映射为默认值，是否继续？</string>
+    <string name="conflict_title">按键冲突</string>
+    <string name="conflict_msg">%1$s 已映射到3DS的 %2$s 按键，继续设置将为3DS的 %2$s 按键修改为其他不冲突的按键，是否继续？</string>
+    <string name="conflict_cancel">放弃</string>
+    <string name="conflict_special_msg">%1$s 已映射到3DS特殊按键 %2$s，该按键不可被重新映射。</string>
+    <string name="conflict_continue">继续</string>
+    <string name="about_version">版本：%s</string>
+    <string name="about_title">关于</string>
+    <string name="about_msg"><![CDATA[
+    <b>InputRedirectionClient-Android</b><br>
+    面向 Nintendo 3DS 的现代 Android 手柄客户端。<br><br>
+    将手柄连接到 Android，在 3DS 上开启 InputRedirection，
+    并让两台设备处于同一局域网，即可转发手柄输入。<br><br>
+    本软件开源、免费，遵循 MIT 许可证。<br><br>
+    <b>致谢</b><br>
+    • <a href="https://github.com/OrangeGLC/InputRedirectionClient-Android">InputRedirectionClient-Android</a><br>
+    • <a href="https://github.com/Stary2001/InputRedirection">InputRedirection</a><br>
+    • <a href="https://github.com/LumaTeam/Luma3DS">Luma3DS</a><br>
+    • <a href="https://github.com/TuxSH/InputRedirectionClient-Qt">InputRedirectionClient-Qt</a><br>
+    • <a href="https://github.com/StupidRepo/InputRedirectionClient-Raylib">InputRedirectionClient-Raylib</a>
+    ]]></string>
+    <string name="about_disclaimer"><![CDATA[本应用为独立第三方软件，与任天堂株式会社（Nintendo Co., Ltd.）无任何关联、授权或赞助关系。Nintendo 3DS 为任天堂株式会社的商标。所提及的所有商标、版权及知识产权均归其各自所有者所有。商标引用仅用于标识与兼容性说明目的。本软件按"原样"提供，不提供任何形式的担保。]]></string>
+</resources>

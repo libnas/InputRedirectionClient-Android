@@ -1,0 +1,19 @@
+# Build outputs and IDE caches
+**/build/
+**/.cxx/
+**/.externalNativeBuild/
+.gradle/
+.kotlin/
+.idea/
+*.iml
+.DS_Store
+/captures/
+/releases/
+# Local SDK configuration and private signing material
+local.properties
+keystore.properties
+/keystore/
+*.jks
+*.p12
+*.keystore
+*.idsig

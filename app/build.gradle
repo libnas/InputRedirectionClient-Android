@@ -1,0 +1,144 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+}
+
+def keystoreProperties = new Properties()
+def releaseSigningFile = rootProject.file("keystore.properties")
+if (releaseSigningFile.exists()) {
+    releaseSigningFile.withInputStream { keystoreProperties.load(it) }
+}
+
+android {
+    namespace 'com.libnas.irca'
+    compileSdk 36
+    ndkVersion "27.0.12077973"
+
+    defaultConfig {
+        applicationId "com.libnas.irca"
+        minSdk 30
+        targetSdk 36
+        resourceConfigurations += ["en", "b+zh+Hans", "b+zh+Hant"]
+        versionCode 1
+        versionName "1.0"
+
+        testInstrumentationRunner providers.gradleProperty('ircaTestRunner').getOrElse('androidx.test.runner.AndroidJUnitRunner')
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_STL=c++_shared"
+            }
+        }
+    }
+
+    signingConfigs {
+        release {
+            storeFile rootProject.file(keystoreProperties.getProperty("KEYSTORE_PATH", "app/release.jks"))
+            storePassword keystoreProperties.getProperty("KEYSTORE_STORE_PASSWORD", "")
+            keyAlias keystoreProperties.getProperty("KEYSTORE_KEY_ALIAS", "release")
+            keyPassword keystoreProperties.getProperty("KEYSTORE_KEY_PASSWORD", "")
+        }
+    }
+    buildTypes {
+        release {
+            debuggable false
+            jniDebuggable false
+            minifyEnabled true
+            shrinkResources true
+            externalNativeBuild {
+                cmake {
+                    arguments "-DIRCA_RELEASE_OPTIMIZATIONS=ON"
+                }
+            }
+            ndk {
+                debugSymbolLevel 'SYMBOL_TABLE'
+            }
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (signingConfigs.release.storeFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+    testBuildType providers.gradleProperty('ircaTestBuildType').getOrElse('debug')
+    splits {
+        abi {
+            enable true
+            reset()
+            include "arm64-v8a", "armeabi-v7a", "x86", "x86_64"
+            universalApk true
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+    kotlinOptions {
+        jvmTarget = '11'
+    }
+    buildFeatures {
+        prefab true
+        buildConfig true
+        compose true
+    }
+    applicationVariants.all { variant ->
+        variant.outputs.all { output ->
+            def abi = output.getFilter("ABI")
+            if (abi != null) {
+                output.outputFileName = "InputRedirectionClient-Android-v${variant.versionName}-${variant.buildType.name}-${abi}.apk"
+            } else {
+                output.outputFileName = "InputRedirectionClient-Android-v${variant.versionName}-${variant.buildType.name}.apk"
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path file('src/main/cpp/CMakeLists.txt')
+            version '3.22.1'
+        }
+    }
+}
+
+dependencies {
+
+    implementation libs.appcompat
+    implementation libs.material
+    implementation libs.games.activity
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.ui
+    implementation libs.compose.foundation
+    implementation libs.compose.material3
+    implementation libs.compose.preview
+    implementation libs.lifecycle.runtime.compose
+    implementation libs.lifecycle.viewmodel
+    implementation libs.lifecycle.viewmodel.savedstate
+    debugImplementation libs.compose.tooling
+    androidTestImplementation platform(libs.compose.bom)
+    androidTestImplementation libs.compose.test
+    debugImplementation libs.compose.test.manifest
+    testImplementation libs.junit
+    testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2'
+    androidTestImplementation libs.ext.junit
+    androidTestImplementation libs.espresso.core
+}
+
+// Native regressions use the build directory, never the source tree.
+tasks.register('runCppUTest') {
+    description = 'Build and run host native regression tests (requires CppUTest)'
+    group = 'verification'
+    doLast {
+        def nativeTestBuild = layout.buildDirectory.dir('native-tests').get().asFile
+        def configureArgs = ['-S', file('src/main/cpp/tests').absolutePath,
+                             '-B', nativeTestBuild.absolutePath]
+        def cpputestPrefix = providers.gradleProperty('cpputestPrefix').orNull
+        if (cpputestPrefix) configureArgs += "-DCMAKE_PREFIX_PATH=${cpputestPrefix}"
+        exec { commandLine(['cmake'] + configureArgs) }
+        exec { commandLine 'cmake', '--build', nativeTestBuild.absolutePath, '--parallel',
+                           Runtime.runtime.availableProcessors().toString() }
+        exec { commandLine 'ctest', '--test-dir', nativeTestBuild.absolutePath, '--output-on-failure' }
+    }
+}
+
+tasks.named('check').configure { dependsOn 'runCppUTest' }
+afterEvaluate {
+    tasks.named('assembleRelease').configure { dependsOn 'runCppUTest' }
+}

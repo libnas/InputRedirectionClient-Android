@@ -1,0 +1,20 @@
+<resources>
+    <style name="Theme.InputRedirectionClientAndroid" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="colorPrimary">#087F72</item>
+        <item name="colorSecondary">#087F72</item>
+        <item name="android:windowBackground">#F3F6F8</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <style name="Theme.Irca.Dialog.Light" parent="Theme.MaterialComponents.Light.Dialog.Alert">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="colorPrimary">#087F72</item>
+        <item name="colorSecondary">#087F72</item>
+    </style>
+    <style name="Theme.Irca.Dialog.Dark" parent="Theme.MaterialComponents.Dialog.Alert">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="colorPrimary">#74DDC9</item>
+        <item name="colorSecondary">#74DDC9</item>
+    </style>
+</resources>

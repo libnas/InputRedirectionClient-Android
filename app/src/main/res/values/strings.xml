@@ -1,0 +1,41 @@
+<resources>
+    <string name="app_name">InputRedirectionClient-Android</string>
+    <string name="launcher_name">3DS controller remapping</string>
+    <string name="bt_txt_save">Save</string>
+    <string name="right_stick_conversion">Right-stick conversion</string>
+    <string name="disable_c">Disable C-Stick output</string>
+    <string name="disable_c_forced">C-Stick output is disabled while conversion is active. Turning conversion off restores your manual setting.</string>
+    <string name="invert_y">Reverse Circle Pad Y axis</string>
+    <string name="invert_cpp_y">Reverse C-Stick Y axis</string>
+    <string name="title_input_monitor">Input Monitor</string>
+    <string name="mapping_choose_title">Physical key for 3DS %1$s</string>
+    <string name="mapping_capture">Capture a controller button…</string>
+    <string name="mapping_none">None</string>
+    <string name="mapping_share_key">SHARE (Xbox)</string>
+    <string name="mapping_capture_key">Capture (Nintendo)</string>
+    <string name="capture_hint">Press a gamepad button…</string>
+    <string name="capture_prompt_cancel">Cancel</string>
+    <string name="reset_defaults">Reset Default</string>
+    <string name="reset_defaults_confirm">This will reset all key mappings to their defaults. Continue?</string>
+    <string name="conflict_title">Key Conflict</string>
+    <string name="conflict_msg">%1$s is already mapped to 3DS %2$s. Proceeding will remap 3DS %2$s to another free key. Continue?</string>
+    <string name="conflict_cancel">Cancel</string>
+    <string name="conflict_continue">Continue</string>
+    <string name="conflict_special_msg">%1$s is a special button mapped to 3DS %2$s and cannot be remapped.</string>
+    <string name="about_version">Version: %s</string>
+    <string name="about_title">About</string>
+    <string name="about_msg"><![CDATA[
+    <b>InputRedirectionClient-Android</b><br>
+    A modern Android controller client for Nintendo 3DS.<br><br>
+    Connect a controller to Android, enable InputRedirection on your 3DS,
+    and use both devices on the same network.<br><br>
+    Open-source software, distributed under the MIT License.<br><br>
+    <b>Credits</b><br>
+    • <a href="https://github.com/OrangeGLC/InputRedirectionClient-Android">InputRedirectionClient-Android</a><br>
+    • <a href="https://github.com/Stary2001/InputRedirection">InputRedirection</a><br>
+    • <a href="https://github.com/LumaTeam/Luma3DS">Luma3DS</a><br>
+    • <a href="https://github.com/TuxSH/InputRedirectionClient-Qt">InputRedirectionClient-Qt</a><br>
+    • <a href="https://github.com/StupidRepo/InputRedirectionClient-Raylib">InputRedirectionClient-Raylib</a>
+    ]]></string>
+    <string name="about_disclaimer"><![CDATA[This is an independent third-party application and is not affiliated with, endorsed by, or sponsored by Nintendo Co., Ltd. Nintendo 3DS is a trademark of Nintendo Co., Ltd. All trademarks, copyrights, and intellectual property mentioned are the property of their respective owners. Trademark references are used for identification and compatibility description purposes only. This software is provided "as is" without warranty of any kind.]]></string>
+</resources>

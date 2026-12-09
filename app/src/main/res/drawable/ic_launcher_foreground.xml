@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Original controller and routing mark inside the adaptive icon safe zone. -->
+    <path android:fillColor="#071E27"
+        android:pathData="M40,45H68C74,45 78,49 80,56L83,69C85,77 78,81 73,76L65,69H43L35,76C30,81 23,77 25,69L28,56C30,49 34,45 40,45Z" />
+    <path android:fillColor="#F0F8FA"
+        android:pathData="M40,42H68C74,42 78,46 80,53L83,66C85,74 78,78 73,73L65,66H43L35,73C30,78 23,74 25,66L28,53C30,46 34,42 40,42Z" />
+    <path android:fillColor="#173B46"
+        android:pathData="M37,49H43V54H48V60H43V65H37V60H32V54H37Z" />
+    <path android:fillColor="#087F72"
+        android:pathData="M68,48A3.5,3.5 0,1 0,68 55A3.5,3.5 0,1 0,68 48M75,55A3.5,3.5 0,1 0,75 62A3.5,3.5 0,1 0,75 55" />
+    <path android:fillColor="#173B46" android:pathData="M52,54H58V57H52Z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#55DFC7"
+        android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M37,34C41,28 46,26 53,26H66M61,20L68,26L61,32" />
+</vector>
